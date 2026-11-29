@@ -1,0 +1,17 @@
+Please use "Slash checkbox" (斬撃チェックボックス), filed under "Feedback / Anime effects".
+Motion Prompt #1-269
+
+What it is: An anime-style checkbox where ticking it makes the box shrink and spin back, two crescents slash round the box, crystals fly, the tick draws itself and a screentone “唰！” (swish) lands; unticking it goes out in a small puff
+What the sample shows: On white paper, a cursor clicks the checkbox. The box shrinks and spins back, two crescents slash past, crystals fly, the tick draws itself, a screentone “唰！” lands and a glint follows. A second click erases the tick with a small puff.
+Spec:
+- The box is 44 px square with a 10 px corner radius, a 3.2 px border and a lavender shadow; the label “记住我” sits 14 px to its right.
+- At 1.2 s it is ticked: the box jumps to 0.68 and springs back (stiffness 600, damping 13), turning by (1 − scale) × 20°.
+- 2 pink crescents, 150 px and 110 px long, sweep round the box over 0.5 and 0.55 s; 6 speed lines and 6 crystals fly out.
+- The tick starts 0.08 s after the click and draws itself in 0.24 s; “唰！” lands 100 px wide in screentone dots.
+- 0.38 s after the click a glint opens beside the box.
+- At 3.6 s it is unticked: the box springs again, the tick erases in 0.24 s and a small puff comes off.
+When to use it: Use it for checkboxes such as remember me, agree to terms or mark a task done where ticking should feel big, especially in games or playful to-do apps.
+
+Reference implementation (Canvas 2D, a function whose picture depends only on the time): https://sadjjk.github.io/motion-prompt-zh/api/v1/en/e/1-269.txt
+Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/sakuga.js
+Keep the shapes, timing and easing values of the reference implementation as they are, and change only the text, colours and assets to fit what I am making.

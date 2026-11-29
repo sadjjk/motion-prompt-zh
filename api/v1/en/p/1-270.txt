@@ -1,0 +1,17 @@
+Please use "Storm progress bar" (嵐のプログレスバー), filed under "Feedback / Anime effects".
+Motion Prompt #1-270
+
+What it is: An anime-style loading bar that fills in surges with a rolling storm cloud riding its leading edge; pebbles lift off the ground, “轰隆隆” (rumble) sounds, and at 100% an impact star bursts behind it with “砰！” (bang) and a check appears
+What the sample shows: On white paper, a pink bar fills in surges while the storm cloud on its edge grows and rolls, pebbles lift and “轰隆隆” appears. At full, an impact star and smoke burst out, “砰！” drops in and a big check appears.
+Spec:
+- The bar is 300 × 38 px with a 4 px border and a 19 px corner radius; the fill is pink with 2 white highlights 9 and 6 px wide.
+- Loading starts at 0.6 s. The target rises in surges and the bar chases it at 0.12–0.9 per second, reaching 30% at 1.36 s and 100% at 3.23 s.
+- The cloud is 12 circles whose size springs toward 10 + 25 × √progress px (stiffness 90, damping 13); its top drags back with speed.
+- Wisps and speed lines come off the back of the cloud, 66 in all; 5 pebbles lift as the edge passes within 16 px.
+- At 30% “轰隆隆” rumbles above the bar, 150 px wide, until the bar is full.
+- At 100% a 92 px impact star with 15 points opens behind the bar, 11 shards and 7 puffs fly, “砰！” drops 120 px wide, a pink check springs in and 2 small clouds are left on the ground.
+When to use it: Use it for loading bars such as file uploads, game loading screens or install progress where the wait should be fun to watch.
+
+Reference implementation (Canvas 2D, a function whose picture depends only on the time): https://sadjjk.github.io/motion-prompt-zh/api/v1/en/e/1-270.txt
+Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/sakuga.js
+Keep the shapes, timing and easing values of the reference implementation as they are, and change only the text, colours and assets to fit what I am making.

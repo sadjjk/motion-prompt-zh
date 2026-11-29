@@ -1,0 +1,68 @@
+// Motion Prompt #1-266 · MIT License (c) 2026 Justin Finkelman · https://github.com/finktheartist/sakuga-vfx
+//
+// Impact button / 衝撃ボタン
+// Category: UI & Web / Feedback / Anime effects
+// What happens: On white paper, a cursor comes to a button and presses it, and the button squashes flat. The moment it is released it inverts, an impact star bursts, smoke and shards fly and “砰！” drops in above. The button stretches and settles, smoke rings drift off, and finally a pink check appears with a glint.
+// Motion spec:
+//   - The button is 150 × 46 px with a 3.2 px dark purple border, 15 px corners and a lavender shadow offset 6 px right and 7 px down.
+//   - Pressed at 1.0 s, it squashes on a spring to 0.78 of its height and widens to match. 3 pink wedges point at it from above.
+//   - Released at 1.32 s, it inverts for 0.19 s, tilts −5° and pops to 1.24 times, springing back. The impact star behind it reaches 88 px radius with 17 points in 0.48 s.
+//   - At release, 4 smoke clouds roll off the corners, 11 shards fly out in every direction and “砰！” lands 110 px wide, springing from 0.2 times to full size.
+//   - 0.2 s after release, the button stretches to 1.22 times its height and springs back, with wobble arcs at both sides and 3 smoke rings of 30, 18 and 10 px.
+//   - At 2.5 s a pink check grows beside the label with a glint, and at 4.3 s it springs away again.
+// When to use it: Use it for submit, buy, confirm or like buttons where the press should feel big and fun, especially in games, fan services or playful campaign pages.
+// Tags: anime, button, impact, squash-stretch, onomatopoeia, click-feedback
+// Size: 539x208 px · Cycle: 6.4 s
+// Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/sakuga.js
+// Live demo: https://sadjjk.github.io/motion-prompt-zh/?lang=en#1-266
+//
+// cells[i](k, w, h, u): k = CanvasRenderingContext2D (already cleared and wrapped in save/restore by the caller), w,h = size, u = seconds in [0, cycle). The picture depends only on u.
+// The code of this effect starts here. CELLS, constants and helpers live in the shared code it depends on.
+
+// @element 01
+// 01 冲击按钮：光标移来按下，按钮被压扁、上方粉楔指着它；松手那一帧反色并歪一下，背后炸开冲击星，
+// 四角滚出烟团、晶片四散、上方砸下「砰！」；0.2 秒后按钮拉高再弹回，两侧颤动弧，烟圈往右上飘走；随后文字旁长出对勾并闪光。
+CELLS[0] = (k, w, h, u) => {
+  paper(k);
+  const BX = 270, BY = 132, BW = 150, BH = 46, T0 = 1.0, T1 = 1.32, T2 = T1 + 0.2, TD = 2.5, TO = 4.3;
+  // 光标：0.2–0.9 秒从右下画外移到按钮上，3.4–4.2 秒移回画外
+  const cin = inOut3(seg(u, 0.2, 0.9)), cout = inOut3(seg(u, 3.4, 4.2)), cm = cin * (1 - cout);
+  const cx = mix(480, BX + 34, cm), cy = mix(232, BY + 6, cm);
+  // 压扁量 s（竖向比例）：按住时弹向 0.78；松手瞬间压到 0.6 再弹回 1；0.2 秒后一下拉到 1.22 再弹回
+  let s = 1, pop = 1, tilt = 0;
+  if (u >= T0 && u < T1) s = spring(u - T0, 1, 0.78);
+  else if (u >= T1 && u < T2) s = spring(u - T1, 0.6, 1);
+  else if (u >= T2) s = spring(u - T2, 1.22, 1);
+  if (u >= T1) { pop = spring(u - T1, 1.24, 1); tilt = spring(u - T1, -5 * Math.PI / 180, 0); }
+  const sx = pop * (1 + (1 - s) * 0.6), sy = pop * s;
+  const inv = u >= T1 && u < T1 + 0.19;
+  // 对勾：2.5 秒弹出，4.3 秒弹回 0
+  const ok = u < TD ? 0 : u < TO ? spring(u - TD, 0, 1) : spring(u - TO, 1, 0);
+
+  burst(k, u - T1, BX, BY, 11, { r: 88, spikes: 17, life: 0.48 });
+  skButton(k, BX, BY, BW, BH, { sx, sy, tilt, inv, ok });
+  // 按住时上方 3 根粉楔指着按钮
+  ticks(k, u - T0, BX, BY - 26, { n: 3, r: 6, len: 14, dir: -Math.PI / 2, life: T1 - T0 + 0.12, fan: 0.5 });
+  // 松手：四角烟团、晶片四散、拟声字、两侧粉楔
+  [[-1, -0.5], [1, -1], [-1, 0.9], [1, 1]].forEach(([dx, dy], i) => {
+    const R = rng(40 + i);
+    puff(k, u - T1, BX + dx * (BW / 2 + 6), BY + dy * 26, 40 + i, { size: R(12, 16), n: 5, vx: dx * 46, vy: dy * 30 - 6, life: R(0.75, 1.05) });
+  });
+  shards(k, u - T1, BX, BY, 21, { n: 11, speed: 260, size: 9, life: 0.95, arc: TAU, grav: 300 });
+  sfx(k, u - T1, '砰！', BX + 8, BY - 72, { width: 110, rot: -0.12, life: 1.05 });
+  ticks(k, u - T1, BX - 96, BY - 62, { dir: -2.4, n: 2, r: 4, len: 22, life: 0.45 });
+  ticks(k, u - T1, BX + 110, BY - 52, { dir: -0.7, n: 2, r: 4, len: 22, life: 0.45 });
+  // 拉高时：两侧颤动弧、3 个烟圈依次往右上飘、底下各落 2 片晶片
+  wob(k, u - T2, BX - BW / 2 - 8, BY, { dir: -1 });
+  wob(k, u - T2, BX + BW / 2 + 8, BY, { dir: 1 });
+  donut(k, u - T2, BX + 6, BY - 44, 31, { r: 30, vx: 22, vy: -52, life: 1.25 });
+  donut(k, u - T2 - 0.09, BX + 54, BY - 50, 32, { r: 18, vx: 34, vy: -40, life: 1.1 });
+  donut(k, u - T2 - 0.17, BX + 86, BY - 46, 33, { r: 10, vx: 40, vy: -30, life: 0.95 });
+  shards(k, u - T2, BX - 30, BY + 30, 51, { n: 2, speed: 20, size: 6, dir: Math.PI / 2, arc: 1, grav: 380 });
+  shards(k, u - T2, BX + 34, BY + 30, 52, { n: 2, speed: 20, size: 6, dir: Math.PI / 2, arc: 1, grav: 380 });
+  // 对勾出现时的闪光和小楔
+  kira(k, u - TD, BX + BW / 2 - 16, BY + 2, { r: 15, life: 1 });
+  ticks(k, u - TD, BX + BW / 2 - 2, BY - 12, { dir: -0.8, n: 2, r: 6, len: 12 });
+  const press = u >= T0 && u < T1 ? 1 : 0;
+  cursor(k, cx, cy, press);
+};

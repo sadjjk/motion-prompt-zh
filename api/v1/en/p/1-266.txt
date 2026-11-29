@@ -1,0 +1,17 @@
+Please use "Impact button" (衝撃ボタン), filed under "Feedback / Anime effects".
+Motion Prompt #1-266
+
+What it is: A button click reaction drawn like anime: the button squashes while pressed, and on release it inverts for one frame and tilts, an impact star bursts behind it, smoke and shards fly and the Chinese sound effect “砰！” (bang) drops in
+What the sample shows: On white paper, a cursor comes to a button and presses it, and the button squashes flat. The moment it is released it inverts, an impact star bursts, smoke and shards fly and “砰！” drops in above. The button stretches and settles, smoke rings drift off, and finally a pink check appears with a glint.
+Spec:
+- The button is 150 × 46 px with a 3.2 px dark purple border, 15 px corners and a lavender shadow offset 6 px right and 7 px down.
+- Pressed at 1.0 s, it squashes on a spring to 0.78 of its height and widens to match. 3 pink wedges point at it from above.
+- Released at 1.32 s, it inverts for 0.19 s, tilts −5° and pops to 1.24 times, springing back. The impact star behind it reaches 88 px radius with 17 points in 0.48 s.
+- At release, 4 smoke clouds roll off the corners, 11 shards fly out in every direction and “砰！” lands 110 px wide, springing from 0.2 times to full size.
+- 0.2 s after release, the button stretches to 1.22 times its height and springs back, with wobble arcs at both sides and 3 smoke rings of 30, 18 and 10 px.
+- At 2.5 s a pink check grows beside the label with a glint, and at 4.3 s it springs away again.
+When to use it: Use it for submit, buy, confirm or like buttons where the press should feel big and fun, especially in games, fan services or playful campaign pages.
+
+Reference implementation (Canvas 2D, a function whose picture depends only on the time): https://sadjjk.github.io/motion-prompt-zh/api/v1/en/e/1-266.txt
+Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/sakuga.js
+Keep the shapes, timing and easing values of the reference implementation as they are, and change only the text, colours and assets to fit what I am making.

@@ -1,0 +1,48 @@
+// Motion Prompt #2-140 · MIT License (c) 2026 sadjjk · https://github.com/Luna1188/Merry-Chrismas-trees.
+//
+// 旋升粒子圣诞树 / Rising particle Christmas tree
+// 分类: 动态图形 / 特效与转场 / 粒子与光效
+// 动画表现: 深色夜空里，绿色光点从树底旋着往上走，堆成一棵缠着金色灯串的树。红、金、蓝装饰球一颗颗冒出来，树顶弹出金色星星闪烁，旁边浮出 MERRY CHRISTMAS。树慢慢转，雪一直在下。
+// 运动规格:
+//   - 树由 540 个点组成：锥面上 390 个三种深浅的绿点，108 个金色灯点排成 3 条螺旋灯串，每条从底到顶绕 1.6 圈，另有 42 颗红、金、蓝装饰球。树高 158 px，底半径 66 px。
+//   - 每个绿点和灯点在 0.3 + 1.8 × 高度 秒开始出现（再错开最多 0.3 秒），用 0.8 秒从树底外圈旋到位置上，所以树由下往上长；装饰球在 2.1–3.05 秒间原地弹出，每颗 0.35 秒，回弹到 1.3 倍。
+//   - 树每个周期转 1/3 圈；点每隔 120° 重复一次，所以周期末接回 0 秒。近处的点最多画大到 1.45 倍，也更亮；装饰球按远近排序，近的压在远的上面。
+//   - 金色星星 2.7–3.1 秒弹出，回弹到 1.25 倍，之后每 0.8 秒闪一次；金色 MERRY 和红色 CHRISTMAS 在 3.0–3.8 秒淡入。
+//   - 46 片雪每个周期落 1 或 2 遍，左右飘动最多 6 px。
+// 适用场景: 适合圣诞活动页、节日贺卡、年末活动或礼品专题的首屏等，想用夜景营造节日氛围的地方。
+// 标签: christmas, particles, glow, 3d-rotation, build-up, ornaments, snow
+// 尺寸: 539x208 px · 周期: 6.4 s
+// 依赖的公共代码: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
+// 动画演示: https://sadjjk.github.io/motion-prompt-zh/?lang=zh-Hans#2-140
+//
+// cells[i](k, w, h, u)：k 为 CanvasRenderingContext2D，调用方已清空并包裹 save/restore；w、h 为尺寸，u 为 [0, cycle) 内的秒数。画面仅由 u 决定。
+// 以下为本效果代码，CELLS、常量和辅助函数位于依赖的公共代码中。
+
+// @element 42
+// 42 旋升粒子圣诞树：绿色光点从树底旋着升起、由下往上长成一棵锥形树，缠着金色灯串；随后装饰球一颗颗弹出，树顶亮起金星，树慢慢自转，雪一直在下
+CELLS[41] = (k, w, h, u) => {
+  xmasSky(k);
+  const F = fadeIn(u), a = XMAS_TURN * u / CYC;
+  xmasSnow(k, u, 46, 1);
+  // 地光：树长成的过程中亮起来
+  xmasGlow(k, 270, 192, 120, 0.3 * seg(u, 0.4, 2.9) * F, 'gold');
+  // 树身和灯串：每个点在 0.3 + 1.8·h 秒（再错开最多 0.3 秒）开始出现，0.8 秒长到位，由下往上长；
+  // 装饰球：2.1 秒起错开最多 0.6 秒，各用 0.35 秒弹出，回弹到 1.3 倍
+  xmasTree(k, 270, 190, 158, 66, a, (hh, j, kind) => {
+    if (kind === 2) {
+      const q = seg(u, 2.1 + 0.6 * hash(j + 700), 2.45 + 0.6 * hash(j + 700));
+      return (q < 1 ? out3(q) * (1 + 0.3 * Math.sin(Math.PI * q)) : 1) * F;
+    }
+    const t0 = 0.3 + 1.8 * hh + 0.3 * hash(j + 300);
+    return out3(seg(u, t0, t0 + 0.8)) * F;
+  });
+  // 星星 2.7 秒弹出（0.4 秒，回弹 1.25 倍），之后每 0.8 秒闪一次
+  const st = seg(u, 2.7, 3.1), pop = st < 1 ? out3(st) * (1 + 0.25 * Math.sin(Math.PI * st)) : 1;
+  xmasStar(k, 270, 28, 8 * pop, st > 0 ? (0.8 + 0.2 * Math.sin(TAU * (u - 2.7) / 0.8)) * F : 0);
+  // 左侧标题，3.0–3.8 秒淡入：MERRY 金色、CHRISTMAS 红色
+  const ta = seg(u, 3.0, 3.8) * F;
+  if (ta > 0) {
+    txt(k, 'MERRY', 52, 96, "italic 300 22px Georgia, 'Times New Roman', serif", `rgba(255,222,140,${ta})`);
+    txt(k, 'CHRISTMAS', 52, 122, "italic 300 22px Georgia, 'Times New Roman', serif", `rgba(240,90,80,${ta})`);
+  }
+};

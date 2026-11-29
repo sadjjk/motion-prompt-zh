@@ -1,0 +1,48 @@
+// Motion Prompt #2-140 · MIT License (c) 2026 sadjjk · https://github.com/Luna1188/Merry-Chrismas-trees.
+//
+// Rising particle Christmas tree / らせんで育つ粒子のクリスマスツリー
+// Category: Motion graphics / Effects & transitions / Particles & light
+// What happens: On a dark night sky, green points of light spiral up from the base and stack into a tree wound with gold lights. Red, gold and blue baubles pop on, a gold star appears on top and twinkles, and MERRY CHRISTMAS fades in beside it. The tree turns slowly while snow keeps falling.
+// Motion spec:
+//   - The tree is 540 points: 390 green ones on the cone in three shades, 108 gold lights on 3 spiral strings that each wind 1.6 turns from base to top, and 42 baubles in red, gold and blue. It is 158 px tall with a 66 px base radius.
+//   - Each green point and light starts at 0.3 + 1.8 × its height s, staggered by up to 0.3 s more, and takes 0.8 s to spiral in from outside the base to its place, so the tree builds from the bottom up. The baubles pop on in place between 2.1 and 3.05 s, 0.35 s each, overshooting to 1.3 times.
+//   - The tree turns 1/3 turn per cycle. The points repeat every 120°, so the end of the cycle joins up with 0 s. Points in front are drawn up to 1.45 times as large and brighter, and baubles in front are drawn over those behind.
+//   - The gold star pops out at 2.7–3.1 s, overshooting to 1.25 times, then twinkles every 0.8 s. MERRY in gold and CHRISTMAS in red fade in at 3.0–3.8 s.
+//   - 46 snowflakes fall 1 or 2 times per cycle and sway sideways by up to 6 px.
+// When to use it: Use it for Christmas campaign pages, holiday cards, or the hero of a year-end event or gift promotion where a night-time festive mood fits.
+// Tags: christmas, particles, glow, 3d-rotation, build-up, ornaments, snow
+// Size: 539x208 px · Cycle: 6.4 s
+// Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
+// Live demo: https://sadjjk.github.io/motion-prompt-zh/?lang=en#2-140
+//
+// cells[i](k, w, h, u): k = CanvasRenderingContext2D (already cleared and wrapped in save/restore by the caller), w,h = size, u = seconds in [0, cycle). The picture depends only on u.
+// The code of this effect starts here. CELLS, constants and helpers live in the shared code it depends on.
+
+// @element 42
+// 42 旋升粒子圣诞树：绿色光点从树底旋着升起、由下往上长成一棵锥形树，缠着金色灯串；随后装饰球一颗颗弹出，树顶亮起金星，树慢慢自转，雪一直在下
+CELLS[41] = (k, w, h, u) => {
+  xmasSky(k);
+  const F = fadeIn(u), a = XMAS_TURN * u / CYC;
+  xmasSnow(k, u, 46, 1);
+  // 地光：树长成的过程中亮起来
+  xmasGlow(k, 270, 192, 120, 0.3 * seg(u, 0.4, 2.9) * F, 'gold');
+  // 树身和灯串：每个点在 0.3 + 1.8·h 秒（再错开最多 0.3 秒）开始出现，0.8 秒长到位，由下往上长；
+  // 装饰球：2.1 秒起错开最多 0.6 秒，各用 0.35 秒弹出，回弹到 1.3 倍
+  xmasTree(k, 270, 190, 158, 66, a, (hh, j, kind) => {
+    if (kind === 2) {
+      const q = seg(u, 2.1 + 0.6 * hash(j + 700), 2.45 + 0.6 * hash(j + 700));
+      return (q < 1 ? out3(q) * (1 + 0.3 * Math.sin(Math.PI * q)) : 1) * F;
+    }
+    const t0 = 0.3 + 1.8 * hh + 0.3 * hash(j + 300);
+    return out3(seg(u, t0, t0 + 0.8)) * F;
+  });
+  // 星星 2.7 秒弹出（0.4 秒，回弹 1.25 倍），之后每 0.8 秒闪一次
+  const st = seg(u, 2.7, 3.1), pop = st < 1 ? out3(st) * (1 + 0.25 * Math.sin(Math.PI * st)) : 1;
+  xmasStar(k, 270, 28, 8 * pop, st > 0 ? (0.8 + 0.2 * Math.sin(TAU * (u - 2.7) / 0.8)) * F : 0);
+  // 左侧标题，3.0–3.8 秒淡入：MERRY 金色、CHRISTMAS 红色
+  const ta = seg(u, 3.0, 3.8) * F;
+  if (ta > 0) {
+    txt(k, 'MERRY', 52, 96, "italic 300 22px Georgia, 'Times New Roman', serif", `rgba(255,222,140,${ta})`);
+    txt(k, 'CHRISTMAS', 52, 122, "italic 300 22px Georgia, 'Times New Roman', serif", `rgba(240,90,80,${ta})`);
+  }
+};

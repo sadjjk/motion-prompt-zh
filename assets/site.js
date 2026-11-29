@@ -234,6 +234,17 @@
     if (x._added !== y._added) return x._added < y._added ? 1 : -1;
     return x._i - y._i;
   });
+  // 季节限定（packs/seasons.json → catalog.seasons）：按访问者本地日期，每年 from–to（MM-DD，含首尾，from 晚于 to 即跨年）内置顶；
+  // 时段外整区不显示。置顶的效果只出现在置顶区，下面的排序里跳过，避免同一张卡出现两次
+  var today = (function (d) { return ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); })(new Date());
+  var SEASONS = (CAT.seasons || []).filter(function (s) {
+    return s.from <= s.to ? today >= s.from && today <= s.to : today >= s.from || today <= s.to;
+  });
+  var PINNED = {};
+  SEASONS.forEach(function (s) {
+    s._els = s.ids.filter(function (id) { return elBy[id] && !PINNED[id]; }).map(function (id) { PINNED[id] = true; return elBy[id]; });
+  });
+  var unpinned = function (el) { return !PINNED[el.id]; };
 
   function t(key, vars) {
     var s = I18N[state.lang][key];
@@ -357,6 +368,7 @@
     if (io) io.disconnect();
     tiles = [];
     grid.textContent = '';
+    buildSeasons(); // 两种排序都先放季节限定区
     if (state.sort === 'newest') { buildByDate(); applyFilter(); return; }
     // 按编号：大类标题（h3）→ 分类（h4，旁边写编号范围）→ 卡片
     GROUPS.forEach(function (g) {
@@ -367,7 +379,7 @@
         ]),
       ]);
       g.sections.forEach(function (s) {
-        var els = CAT.elements.filter(function (el) { return el.section === s.slug; });
+        var els = CAT.elements.filter(function (el) { return el.section === s.slug && unpinned(el); });
         if (els.length) gsec.appendChild(buildSection(s, els, '', 'sec-' + s.slug));
       });
       grid.appendChild(gsec);
@@ -377,7 +389,7 @@
   // 最新添加：日期标题（h3）→ 当天出现的分类（h4，旁边写大类名与编号）→ 卡片；顺序同 newestOrder
   function buildByDate() {
     var days = [], byDay = {};
-    newestOrder.forEach(function (id) { var el = elBy[id]; if (!byDay[el._added]) { byDay[el._added] = []; days.push(el._added); } byDay[el._added].push(el); });
+    newestOrder.forEach(function (id) { var el = elBy[id]; if (PINNED[id]) return; if (!byDay[el._added]) { byDay[el._added] = []; days.push(el._added); } byDay[el._added].push(el); });
     days.forEach(function (d) {
       var gsec = h('section', { class: 'group', 'data-day': d, 'aria-labelledby': 'day-' + d }, [
         h('div', { class: 'group-h' }, [h('h3', { id: 'day-' + d, text: t('addedSec', { d: d.replace(/-/g, '/') }) }), h('span', { class: 'group-n' })]),
@@ -390,6 +402,27 @@
         gsec.appendChild(buildSection(x.s, els, (x.g.title[state.lang] || x.g.title.en) + ' · ', 'sec-' + d + '-' + slug));
       });
       grid.appendChild(gsec);
+    });
+  }
+  // 季节限定区：标题（h3，同大类 / 日期标题）→ 时段（h4，旁边写编号）→ 卡片，按 seasons.json 里 ids 的顺序；
+  // 筛选和搜索照常作用于这些卡片，筛完一张不剩时 applyFilter 会把整区藏起来
+  function buildSeasons() {
+    SEASONS.forEach(function (s) {
+      if (!s._els.length) return;
+      var hid = 'season-' + s.id;
+      var list = h('div', { class: 'tiles' });
+      s._els.forEach(function (el) { list.appendChild(buildTile(el)); });
+      var when = s.from.replace('-', '/') + ' – ' + s.to.replace('-', '/');
+      grid.appendChild(h('section', { class: 'group', 'data-season': s.id, 'aria-labelledby': hid }, [
+        h('div', { class: 'group-h' }, [h('h3', { id: hid, text: s.title[state.lang] || s.title.en }), h('span', { class: 'group-n' })]),
+        h('section', { class: 'cat-sec', 'aria-labelledby': hid + '-when' }, [
+          h('div', { class: 'cat-sec-h' }, [
+            h('h4', { id: hid + '-when', text: when }),
+            h('span', { text: idRange(s._els.map(function (el) { return el.id; }).sort()) }),
+          ]),
+          list,
+        ]),
+      ]));
     });
   }
   function buildSection(s, els, before, hid) {

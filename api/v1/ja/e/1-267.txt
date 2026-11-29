@@ -1,0 +1,91 @@
+// Motion Prompt #1-267 · MIT License (c) 2026 Justin Finkelman · https://github.com/finktheartist/sakuga-vfx
+//
+// スミア・トグル / Smear toggle
+// 分類: UI・Web / フィードバック / アニメ風エフェクト
+// 何が起きるか: 白い紙の上でカーソルがスイッチを押すと、つまみが涙形に伸びながら右端へ飛んでぶつかり、つぶれて戻る。端で星と水しぶきが上がり「啪！」が出て、トラックが紫に満たされる。もう一度押すとつまみは左へ戻り、小さな煙が出る。
+// 動きの仕様:
+//   - トラックは 132 × 64 px、枠 3.2 px、薄紫の影は右へ 6 px、下へ 7 px。つまみの直径は 48 px
+//   - 1.1 秒につまみが 0.22 秒かけて加速しながら右端へ飛び、途中で涙形に伸びて、最速のとき尾の長さは 52 px
+//   - 1.32 秒に端にぶつかり、横幅 0.62 までつぶれてばねで戻る（剛性 420、減衰 14）。端の後ろで半径 46 px、11 本の角の衝撃の星が 0.32 秒開く
+//   - ぶつかった瞬間に上の縁から最大 34 px の水しぶきの冠としずく 7 個が上がり、スピード線 7 本が逆向きに飛び、破片 5 枚が散り、「啪！」が幅 96 px で出る
+//   - 紫の塗りはつまみについていき、白い光の帯が 0.5 秒でトラックを戻るように流れる
+//   - 3.6 秒につまみが 0.22 秒で左へ戻り、0.75 までつぶれて戻り、小さな煙が出る
+// 使いどころ: 通知、ダークモード、自動保存などのオン・オフで、切り替えた手応えを派手にしたいスイッチ。ゲームの設定画面や遊び心のあるアプリに向く。
+// タグ: anime, toggle, switch, smear, splash, onomatopoeia
+// サイズ: 539x208 px · 1周: 6.4 s
+// 依存する共通コード: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/sakuga.js
+// 動く見本: https://sadjjk.github.io/motion-prompt-zh/?lang=ja#1-267
+//
+// cells[i](k, w, h, u) … k = CanvasRenderingContext2D（呼ぶ側でクリアと save/restore 済み）、w・h = サイズ、u = 秒（0 以上 1周 未満）。u だけで絵が決まる。
+// ここからこの効果のコード。CELLS や定数・補助関数は依存する共通コードにある。
+
+// @element 02
+// 02 涂抹开关：光标点开关，圆钮加速冲向右端、一路被拖成涂抹的泪滴，撞到尽头压扁再弹回；右端背后炸出小冲击星、上沿溅起水花冠，
+// 速度线往回射、晶片飞出，上方弹出「啪！」，轨道被主色灌满、一道亮波往回晃；再点一下，圆钮滑回左端，落下一小团烟，颜色退掉。
+CELLS[1] = (k, w, h, u) => {
+  paper(k);
+  const TX = 270, TY = 128, TW = 132, TH = 64, KR = 24, TL = TX - TW / 2, X0 = TL + KR + 8, X1 = TX + TW / 2 - KR - 8;
+  const A0 = 1.1, A1 = 1.32, B0 = 3.6, B1 = 3.82;
+  // 圆钮位置 p（0 左、1 右）：两次都用 0.22 秒加速冲过去，撞上时最快；vel 是 dp/dq，用来定涂抹长度
+  let p = 0, vel = 0;
+  if (u >= A0 && u < A1) { const q = seg(u, A0, A1); p = q * q; vel = 2 * q; }
+  else if (u >= A1 && u < B0) p = 1;
+  else if (u >= B0 && u < B1) { const q = seg(u, B0, B1); p = 1 - q * q; vel = -2 * q; }
+  const kx = mix(X0, X1, p), moving = vel !== 0, dir = vel < 0 ? -1 : 1;
+  // 撞到尽头：横向压到 0.62（回到左端时 0.75）再弹回，刚度 420、阻尼 14；纵向相应鼓起
+  let sq = 1;
+  if (u >= A1 && u < B0) sq = spring(u - A1, 0.62, 1, 420, 14);
+  if (u >= B1) sq = spring(u - B1, 0.75, 1, 420, 14);
+
+  burst(k, u - A1, X1 + 10, TY, 7, { r: 46, spikes: 11, life: 0.32 });
+  // 轨道：淡紫投影、白底、墨色粗边；主色从左往右灌到圆钮中心，冲的时候前沿是波浪
+  k.fillStyle = P.shade; rr(k, TL + 6, TY - TH / 2 + 7, TW, TH, TH / 2); k.fill();
+  k.save(); rr(k, TL, TY - TH / 2, TW, TH, TH / 2); k.fillStyle = '#fff'; k.fill(); k.clip();
+  const fr = mix(TL, TX + TW / 2, p);
+  if (fr > TL + 1) {
+    k.fillStyle = P.pri; k.beginPath(); k.moveTo(TL, TY - TH / 2);
+    for (let y = TY - TH / 2; y <= TY + TH / 2; y += 4) k.lineTo(fr + (moving ? 5 * Math.sin(y * 0.32 + u * 40) : 0), y);
+    k.lineTo(TL, TY + TH / 2); k.closePath(); k.fill();
+  }
+  // 亮波：撞上后一道白色斜带从右往左晃过去（0.5 秒）
+  const wv = seg(u, A1, A1 + 0.5);
+  if (wv > 0 && wv < 1) {
+    const wx = mix(X1 + KR, TL - 20, out3(wv));
+    k.fillStyle = `rgba(255,255,255,${0.6 * (1 - wv)})`; k.beginPath();
+    k.moveTo(wx, TY - TH / 2); k.lineTo(wx + 18, TY - TH / 2); k.lineTo(wx + 6, TY + TH / 2); k.lineTo(wx - 12, TY + TH / 2); k.closePath(); k.fill();
+  }
+  k.restore();
+  k.strokeStyle = P.ink; k.lineWidth = 3.2; rr(k, TL, TY - TH / 2, TW, TH, TH / 2); k.stroke();
+
+  // 圆钮：冲的时候画成泪滴（头是圆、尾巴朝来的方向拖出 26 × vel px），停住时按 sq 压扁、贴着尽头
+  k.save();
+  if (moving) {
+    const sl = 26 * Math.abs(vel), r = KR / Math.sqrt(1 + 0.25 * Math.abs(vel)), tx = kx - dir * (r + sl);
+    const pth = new Path2D();
+    pth.moveTo(tx, TY);
+    pth.quadraticCurveTo(kx - dir * r * 0.6, TY - r * 1.02, kx, TY - r);
+    pth.arc(kx, TY, r, -Math.PI / 2, Math.PI / 2, dir < 0);
+    pth.quadraticCurveTo(kx - dir * r * 0.6, TY + r * 1.02, tx, TY);
+    k.fillStyle = '#fff'; k.fill(pth); k.strokeStyle = P.ink; k.lineWidth = 3.2; k.lineJoin = 'round'; k.stroke(pth);
+  } else {
+    const side = p > 0.5 ? 1 : -1, ex = (p > 0.5 ? X1 : X0) + side * KR * (1 - sq);
+    k.beginPath(); k.ellipse(ex, TY, KR * sq, KR * (1 + (1 - sq) * 0.6), 0, 0, TAU);
+    k.fillStyle = '#fff'; k.fill(); k.strokeStyle = P.ink; k.lineWidth = 3.2; k.stroke();
+  }
+  k.restore();
+
+  // 撞上：右端上沿水花冠、往回射的速度线、晶片、小楔、拟声字
+  splash(k, u - A1, X1 + 12, TY - TH / 2 + 4, 9, { w: 40, h: 34, life: 0.7 });
+  lines(k, u - A1, X1 - KR, TY, 12, { n: 7, dir: Math.PI, len: 60, spread: 22, life: 0.34 });
+  shards(k, u - A1, X1 + KR, TY, 15, { n: 5, size: 5, speed: 170, dir: -0.8, arc: 1.8 });
+  ticks(k, u - A1, X1 + KR + 12, TY - 30, { dir: -0.6, n: 3, r: 4, len: 12 });
+  sfx(k, u - A1, '啪！', TX + 30, TY - 74, { width: 96, rot: -0.12, life: 0.95 });
+  // 关上：左端落下一小团烟、外侧颤动弧
+  puff(k, u - B1, X0 - KR + 4, TY + 16, 17, { size: 9, n: 4, vx: -20, vy: -10, life: 0.6 });
+  wob(k, u - B1, X0 - KR - 6, TY, { dir: -1 });
+
+  // 光标：0.2–0.9 秒移到开关上，1.0 和 3.5 秒各按 0.1 秒，4.3–5.0 秒移出
+  const cin = inOut3(seg(u, 0.2, 0.9)), cout = inOut3(seg(u, 4.3, 5.0)), cm = cin * (1 - cout);
+  const press = (u >= A0 - 0.1 && u < A0) || (u >= B0 - 0.1 && u < B0) ? 1 : 0;
+  cursor(k, mix(480, TX + 14, cm), mix(232, TY + 14, cm), press);
+};

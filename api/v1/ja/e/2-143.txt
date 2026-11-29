@@ -1,0 +1,79 @@
+// Motion Prompt #2-143 · MIT License (c) 2026 SimpleMkt · https://github.com/Lone3m-tech/christmas-tree-3d
+//
+// 星雲に弾けるクリスマスツリー / Nebula-burst Christmas tree
+// 分類: モーショングラフィックス / エフェクト・トランジション / 粒子・光
+// 何が起きるか: 回る粒子のツリーが弾けて渦を巻く星雲になり、少し漂ってから組み直る。
+// 動きの仕様:
+//   - 幹の粒子 620 個、ライト 150 個、オーナメント 18 個。高さは rnd^0.78 で下に多く、円すいの半径は 1 + 0.12 sin(11πt) で波打つ
+//   - ツリーは毎周期一回転。幹の粒子は 0.72 + 0.36 sin(…) で毎周期 3 回またたき、ライトの流れは 5 回
+//   - 1.5–2.7 秒に各粒子は半径 3.4–12 の球殻上の点へ飛ぶ。横に 1.55 倍、縦に 0.6 倍へ変形し、弾ける瞬間に閃光
+//   - 飛ぶあいだツリーは ef × (1 − ef) × 2.4 rad 余分に回り、中間で 0.6 rad。粒子が渦を巻く
+//   - 星雲では 1.55–3.6 秒に 4 つ角の星くず 28 個がきらめき、オーナメントは 1.42 倍、星は消え、台座の光は 8% に縮む
+//   - 3.9–5.3 秒に粒子が戻ってツリーがそろう。6.4 秒と 0 秒は同じ絵
+// 使いどころ: 年末のキャンペーンページ、クリスマスカード、イベントのカウントダウンなど、祝う気分を一気に広げたい場面。
+// タグ: christmas, particles, tree, explode, nebula, 3d
+// サイズ: 539x208 px · 1周: 6.4 s
+// 依存する共通コード: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
+// 動く見本: https://sadjjk.github.io/motion-prompt-zh/?lang=ja#2-143
+//
+// cells[i](k, w, h, u) … k = CanvasRenderingContext2D（呼ぶ側でクリアと save/restore 済み）、w・h = サイズ、u = 秒（0 以上 1周 未満）。u だけで絵が決まる。
+// ここからこの効果のコード。CELLS や定数・補助関数は依存する共通コードにある。
+
+// @element 45
+// 45 炸散星云圣诞树：绿色粒子圣诞树缠着追光灯带自转；1.5 秒整棵树炸开，粒子边飞边打旋，铺成一片横向星云，星尘闪烁；
+// 停留约 1.2 秒后粒子沿原路收回，重新聚成树
+CELLS[44] = (k, w, h, u) => {
+  xmasSky(k);
+  const CX = 270, CY = 112;
+  // 背景星：每颗每周期闪 1–3 次，周期是 CYC 的整数分之一
+  for (let i = 0; i < 44; i++) {
+    const tw = 0.5 + 0.5 * Math.sin(TAU * (1 + (i % 3)) * u / CYC + hash(i + 39000) * TAU);
+    k.fillStyle = `rgba(220,232,255,${0.08 + 0.3 * tw * hash(i + 39500)})`;
+    k.fillRect(hash(i + 40000) * CW, hash(i + 40500) * CH, 1.2, 1.2);
+  }
+  // ef 炸散程度：1.5–2.7 秒炸开，3.9–5.3 秒收回，6.4 秒和 0 秒都是完整的树
+  const ef = inOut3(seg(u, 1.5, 2.7)) * (1 - inOut3(seg(u, 3.9, 5.3)));
+  // 原作的旋涡角 ef·(1−ef)·2.4：飞到一半时多转 0.6 rad，到达或收回后为 0；树每周期自转一圈
+  const yaw = ef * (1 - ef) * 2.4 + TAU * u / CYC, cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const PC = Math.cos(0.14), PS = Math.sin(0.14);       // 视线略向下 0.14 rad
+  const proj = q => {
+    const x = q[0] * cy + q[2] * sy, z0 = -q[0] * sy + q[2] * cy;
+    const y = q[1] * PC - z0 * PS, z = q[1] * PS + z0 * PC, s = NEB_CAM / (NEB_CAM - z);
+    return [CX + x * NEB_PX * s, CY - y * NEB_PX * s, z, s];
+  };
+  const mor = p => [mix(p.p[0], p.e[0], ef), mix(p.p[1], p.e[1], ef), mix(p.p[2], p.e[2], ef)];
+  // 底座光盘：随炸散缩到 8%（原作 pedestal scale 1 − 0.92·ef）
+  const [bx, by] = proj([0, -NEB_H / 2 - 0.2, 0]), br = 5.4 * NEB_PX * (1 - 0.92 * ef);
+  k.save(); k.translate(bx, by); k.scale(1, 0.2);
+  const pg = k.createRadialGradient(0, 0, 0, 0, 0, br);
+  pg.addColorStop(0, 'rgba(255,214,120,0.38)'); pg.addColorStop(1, 'rgba(255,214,120,0)');
+  k.fillStyle = pg; k.beginPath(); k.arc(0, 0, br, 0, TAU); k.fill(); k.restore();
+  // 炸开瞬间的闪光
+  if (u > 1.5 && u < 2.6) xmasGlow(k, CX, CY, 150, 0.55 * Math.exp(-5 * (u - 1.5)), 'lemon');
+  const P = nebPoints(), balls = [], pos = [];
+  k.save(); k.globalCompositeOperation = 'lighter';
+  for (const p of P) {
+    const [x, y, z, s] = proj(mor(p)), d = clamp(0.5 + z / 12);
+    if (p.k === 2) { balls.push([x, y, z, s, d, p.col]); continue; }
+    if (p.k === 0) pos.push([x, y]);
+    // 原作闪烁 0.72 + 0.36·sin(3.1t + 相位)，这里 3 次 / 周期；灯带追光 0.45 + 0.65·(0.5 + 0.5·sin(0.28i − 5.2t))²，这里 5 次 / 周期
+    const b = p.k === 1
+      ? 0.45 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(p.i * 0.28 - TAU * 5 * u / CYC), 2)
+      : 0.72 + 0.36 * Math.sin(TAU * 3 * u / CYC + p.ph);
+    xmasGlow(k, x, y, (p.k ? 3.6 : 3.1) * p.s * s, b * (0.3 + 0.7 * d), p.col);
+  }
+  // 星尘：1.55–3.6 秒之间 28 颗，各自停在一颗正在飞的粒子上，0.6–1.1 秒内亮起又熄灭
+  for (let i = 0; i < 28; i++) {
+    const t0 = 1.55 + 2.05 * hash(i + 41000), L = 0.6 + 0.5 * hash(i + 41500), q = (u - t0) / L;
+    if (q <= 0 || q >= 1) continue;
+    const [x, y] = pos[Math.floor(hash(i + 42000) * pos.length)];
+    nebSpark(k, x, y, 2.6 + 2.4 * hash(i + 42500), Math.sin(Math.PI * q) * 0.9);
+  }
+  k.restore();
+  // 装饰球：远的先画；炸散时放大到 1.42 倍（原作 scale 1 + 0.42·ef）
+  balls.sort((A, B) => A[2] - B[2]);
+  for (const [x, y, , s, d, col] of balls) xmasBall(k, x, y, 3.1 * s * (1 + 0.42 * ef), 0.35 + 0.65 * d, col);
+  // 树顶星：随炸散淡出，每 0.8 秒闪一次
+  const [tx, ty] = proj([0, NEB_H / 2 + 0.45, 0]), sb = (1 - ef) * (1 - ef);
+  xmasStar(k, tx, ty, 7.5, sb * (0.82 + 0.18 * Math.sin(TAU * 8 * u / CYC)));
+};

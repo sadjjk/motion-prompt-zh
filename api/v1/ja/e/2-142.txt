@@ -1,0 +1,120 @@
+// Motion Prompt #2-142 · MIT License (c) 2026 Dakshi · https://github.com/Dksie09/unfold
+//
+// 飛び出す絵本の展開 / Pop-up book unfold
+// 分類: モーショングラフィックス / 図形・オブジェクト / 物・機械
+// 何が起きるか: 厚紙の飛び出す絵本が正面から開き、4 部屋を順にめくる。部屋は直角に立って色紙が濃くなり、家具が現れ、最後に本が閉じる。
+// 動きの仕様:
+//   - 本は 4 部屋・5 ページで、縦の背から放射状に開く。閉じたときページは 0.014 ページ幅ずつ離れる
+//   - 0.3–1.2 秒に本が半円に開く。正面の部屋は直角になり、残りの角度を (1 − 注目度) × e^(−0.9 × 距離) でほかの部屋に分けるので、ほかのページは少し開いて角がのぞく。めくるときは前の部屋が狭まりながら次の部屋が開く
+//   - 各部屋の床は対角線で折れた正方形で、壁が直角のとき平らになり、壁が閉じるとテントのように盛り上がる
+//   - カメラの俯角は閉じたとき 8°、開くと 32°。正面の部屋の色紙は淡い色から濃くなり、押し跡は 55% から濃くなる。切り口は白く、影は右下へ 1.2 / 1.6 px ずれる
+//   - 各部屋の切り紙の家具 2 つは床にずっと立っていて、部屋が直角の 70% 以上に開くとフェードインし、閉じるとフェードアウトする。床から折り起こす動きはしない
+//   - 部屋 1 から部屋 4 まで順にめくる：1.7–2.3、2.8–3.4、3.9–4.5 秒にそれぞれめくる。5.0–5.8 秒に本が閉じ、閉じているあいだに部屋 1 へ戻す
+// 使いどころ: 日記アプリ、物語の導入、ポートフォリオの章立てなど、ページをめくって世界が立ち上がる感じを出したい場面。
+// タグ: pop-up-book, paper, fold, papercraft, cut-paper, 3d
+// サイズ: 539x208 px · 1周: 6.4 s
+// 依存する共通コード: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
+// 動く見本: https://sadjjk.github.io/motion-prompt-zh/?lang=ja#2-142
+//
+// cells[i](k, w, h, u) … k = CanvasRenderingContext2D（呼ぶ側でクリアと save/restore 済み）、w・h = サイズ、u = 秒（0 以上 1周 未満）。u だけで絵が決まる。
+// ここからこの効果のコード。CELLS や定数・補助関数は依存する共通コードにある。
+
+// @element 44
+// 44 纸页立体展开：卡纸做的立体书合着、正对封面，书页沿书脊像扇子一样打开，正对的房间撑成直角、地板摊平，
+// 相机转进房间里，房间的彩纸从淡到浓，地板上的小件随房间撑开直接淡入站好；随后一间间往后翻完 4 间，前一间合拢、
+// 后一间撑开，最后整本合上。
+CELLS[43] = (k, w, h, u) => {
+  k.fillStyle = UNF_BG; k.fillRect(0, 0, CW, CH);
+  // 0.3–1.2 秒打开，5.0–5.8 秒合上；中间从第 1 间依次翻到第 4 间（每次 0.6 秒，停 0.5 秒），
+  // 合上以后再拨回第 1 间：书合着时所有页角度都是 0、相机正对封面，拨回看不出来
+  const open = inOut3(seg(u, 0.3, 1.2)) * (1 - inOut3(seg(u, 5.0, 5.8)));
+  const f = inOut3(seg(u, 1.7, 2.3)) + inOut3(seg(u, 2.8, 3.4)) + inOut3(seg(u, 3.9, 4.5)) - 3 * inOut3(seg(u, 5.85, 6.35));
+  const e = unfSmooth(open), phi = unfAngles(f, open), cam = unfCam(phi, f, e);
+
+  // 桌面上的软阴影
+  const sc = cam.P([0.5 * (1 - e), 0, 0]);
+  k.fillStyle = 'rgba(70,60,120,0.10)'; k.beginPath();
+  k.ellipse(sc[0], sc[1] + 4, cam.s * (0.62 + 0.55 * e), cam.s * (0.05 + 0.22 * e), 0, 0, TAU); k.fill();
+
+  // 地板：每间两块三角形（沿 O–P 折痕），墙合拢时折痕拱起；先画，墙会自然盖住拱起的部分
+  const floors = [];
+  for (let p = 0; p < UNF_N; p++) {
+    const A = unfDir(phi[p]), B = unfDir(phi[p + 1]), Pk = unfApex(phi[p], phi[p + 1]);
+    const F = (a, b) => (a >= b ? add3([0, 0.0005, 0], add3(A.map(v => v * (a - b)), Pk, b)) : add3([0, 0.0005, 0], add3(B.map(v => v * (b - a)), Pk, a)));
+    floors.push({ p, F, A, B, Pk, z: cam.P(F(0.6, 0.6))[2] });
+  }
+  floors.sort((a, b) => a.z - b.z);
+  const edgeA = unfSmooth((open - 0.05) / 0.25);
+  for (const fl of floors) {
+    const { p, F, A, B, Pk } = fl, rv = unfFocus(p, f) * e, tint = unfHex(UNF_TINT[p]);
+    for (const tri of [[[0, 0, 0], A, Pk], [[0, 0, 0], Pk, B]]) {
+      const u1 = [tri[1][0] - tri[0][0], tri[1][1], tri[1][2] - tri[0][2]], v1 = [tri[2][0], tri[2][1], tri[2][2]];
+      const nn = [u1[1] * v1[2] - u1[2] * v1[1], u1[2] * v1[0] - u1[0] * v1[2], u1[0] * v1[1] - u1[1] * v1[0]], nl = Math.hypot(...nn) || 1;
+      unfFill(k, cam, tri, unfShade(UNF_PAPER, tint, 0.18 * rv, nn.map(v => v / nl), rv), edgeA);
+    }
+    const rug = unfOval(F, 0.5, 0.5, 0.24, 0.24);
+    unfFill(k, cam, rug, '#f8d2c6', rv * 0.85, p * 50 + 1);
+    unfCrease(k, cam, [A, Pk, B], edgeA);
+    unfCrease(k, cam, [[0, 0, 0], Pk], edgeA * 0.45);
+  }
+
+  // 书页：正反两面，正面是第 j 间的 A 墙（最后一页是封面），背面是第 j − 1 间的 B 墙（第 0 页是封底）；按深度从远到近画
+  const pages = [];
+  for (let j = 0; j <= UNF_N; j++) {
+    const a = phi[j], n = [-Math.sin(a), 0, Math.cos(a)], off = (j - UNF_N / 2) * UNF_GAP * (1 - e);
+    const F = (s, t) => [Math.cos(a) * s + n[0] * off, t, Math.sin(a) * s + n[2] * off];
+    pages.push({ j, F, n, front: n[0] * cam.d[0] + n[2] * cam.d[2] > 0, z: cam.P(F(0.5, 0.5))[2] });
+  }
+  // 合拢的书页和聚焦房间的墙完全重合、深度相同：同深度时离聚焦房间越近的页越后画，墙总在最上面
+  const fc = f + 0.5;
+  pages.sort((a, b) => (Math.abs(a.z - b.z) > 1e-6 ? a.z - b.z : Math.abs(b.j - fc) - Math.abs(a.j - fc)));
+  for (const pg of pages) {
+    const { j, F, front } = pg, nrm = front ? pg.n : pg.n.map(v => -v), quad = unfRect(F, 0, 0, 1, 1);
+    const cover = front ? j === UNF_N : j === 0, p = front ? j : j - 1, rv = cover ? 1 : unfFocus(p, f) * e;
+    unfFill(k, cam, quad, cover ? unfShade(UNF_PAPER, UNF_COVER, 0.85, nrm, 1) : unfShade(UNF_PAPER, unfHex(UNF_TINT[p]), 0.28 * rv, nrm, rv), 1);
+    if (cover) {
+      if (front) {
+        // 封面：手写体书名 + 一座小房子
+        const o = cam.P(F(0, 0)), ax = cam.P(F(1, 0)), ay = cam.P(F(0, 1));
+        k.save(); k.transform((ax[0] - o[0]) / 100, (ax[1] - o[1]) / 100, -(ay[0] - o[0]) / 100, -(ay[1] - o[1]) / 100, o[0], o[1]);
+        // 书名用原作的 Caveat 手写体（随包附带），不用斜体；用深棕色，像印在卡纸上
+        k.font = "700 24px Caveat, 'Bradley Hand', 'Segoe Print', cursive";
+        k.fillStyle = UNF_TITLE; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('unfold', 50, -66);
+        k.restore();
+        const house = [F(0.38, 0.2), F(0.62, 0.2), F(0.62, 0.36), F(0.5, 0.47), F(0.38, 0.36)];
+        unfFill(k, cam, house, '#fff3b5', 0.9, 7);
+        unfFill(k, cam, unfRect(F, 0.47, 0.2, 0.53, 0.29), '#e8b98f', 0.95, 9);
+      }
+      // 封面、封底压一圈边框
+      const fr = unfRect(F, 0.08, 0.08, 0.92, 0.92);
+      unfCrease(k, cam, fr.concat([fr[0]]), 0.8);
+    } else unfWall(k, cam, F, front ? 'A' : 'B', p, rv, j * 100 + (front ? 0 : 50));
+  }
+
+  // 立体小件：一直竖着站在地板上（用户要求不要从下往上折起），房间撑开到 70% 以上才淡入、合拢时淡出，
+  // 免得房间还合着时画到书页外面
+  const pops = [];
+  for (let p = 0; p < UNF_N; p++) {
+    const roomOpen = Math.min(1, (phi[p + 1] - phi[p]) / (Math.PI / 2));
+    const vis = unfSmooth((roomOpen - 0.7) / 0.25) * unfSmooth((open - 0.85) / 0.15);
+    if (vis <= 0.01) continue;
+    const dA = unfDir(phi[p]), dB = unfDir(phi[p + 1]), m = (phi[p] + phi[p + 1]) / 2, Tn = [Math.sin(m), 0, -Math.cos(m)];
+    UNF_POPS[p].forEach(([kind, at, size], j) => {
+      const base = add3(dA.map(v => v * at[0]), dB.map(v => v * at[1]));
+      const F = (x, y) => add3(add3(base, Tn, x * size), [0, 1, 0], y * size);
+      pops.push({ z: cam.P(base)[2], F, kind, p, vis, rv: unfFocus(p, f) * e, seed: p * 10 + j });
+    });
+  }
+  pops.sort((a, b) => a.z - b.z);
+  for (const pp of pops) {
+    const a = pp.vis;
+    for (const [pts, col] of unfPopParts(pp.kind, UNF_TINT[pp.p])) {
+      const P3 = pts.map(([x, y]) => pp.F(x, y));
+      // 白卡纸底也算贴片（seed 非 0）：立在地板上要落投影、露白边
+      unfFill(k, cam, P3, 'rgb(251,249,244)', a, pp.seed * 3 + 1);
+      unfFill(k, cam, P3, col, a * pp.rv, pp.seed * 3 + 2);
+    }
+  }
+  // 最后整张盖一层纸纹
+  k.globalAlpha = UNF_GRAIN; k.drawImage(unfGrain(), 0, 0, CW, CH); k.globalAlpha = 1;
+};

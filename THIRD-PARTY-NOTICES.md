@@ -642,6 +642,139 @@ Each element carries the line `MIT License (c) 2026 holo-card-3d contributors`. 
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+## sakuga-vfx by Justin Finkelman (pack `sakuga`)
+
+The elements `1-266`–`1-271` in `packs/sakuga/` are Canvas 2D adaptations of the anime-style UI controls of
+[sakuga-vfx](https://github.com/finktheartist/sakuga-vfx) ([demo](https://sakuga-vfx.vercel.app)) by Justin Finkelman:
+the effect helpers of `core.js` (bursts, clouds, shards, ticks, crescents, wobble arcs, glints and the screentone
+sound-effect lettering) and the spring settings and effect timing of the button, slider, checkbox, progress and toast
+controls are ported to functions of time. The toggle in sakuga-vfx plays painted frames, so `1-267` is a new
+procedural design after its description. The painted sound-effect images (`art/words/*.webp`) are not used: the
+sound effects are set in system fonts as Chinese words (砰！, 啪！, 嗖——, 唰！, 轰隆隆, 嗖！). Clicks and drags are
+replaced by a timed cursor, every element loops seamlessly and is drawn without randomness. Each element carries
+the line `MIT License (c) 2026 Justin Finkelman`. The license notice:
+
+> MIT License
+>
+> Copyright (c) 2026 Justin Finkelman
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
+## unfold by Dakshi (1 element in pack `webfx`)
+
+The element `2-142` 纸页立体展开 (Pop-up book unfold) in `packs/webfx/` is a Canvas 2D adaptation of the pop-up book
+of [unfold](https://github.com/Dksie09/unfold) by Dakshi Goel: the page angles, the creased floor and the pop-up
+timing of `lib/fold.ts` and `components/Book.tsx`, the camera path, and the paper and watercolour colours are ported
+to an orthographic 2D projection. The original's wobbly pen line is not used: the element is drawn as card and cut
+paper instead (white cut edges, small drop shadows, pressed creases, paper grain). The rooms, the journal and the
+three.js scene are not copied; the walls and paper props are simple new drawings. The element loops seamlessly,
+is drawn without randomness and carries the line `MIT License (c) 2026 Dakshi`. The title on its front cover is set in
+[Caveat](https://github.com/googlefonts/caveat), the handwriting font unfold uses: `packs/webfx/fonts/Caveat-Bold-latin.woff2`
+is the Latin 700 subset from [@fontsource/caveat](https://fontsource.org/fonts/caveat) 5.3.0, unmodified, Copyright 2014
+The Caveat Project Authors, under the SIL Open Font License 1.1 (full text in `packs/webfx/fonts/OFL-Caveat.txt`).
+The license notice of unfold:
+
+> MIT License
+>
+> Copyright (c) 2026 Dakshi
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
+## Merry-Chrismas-trees by Luna1188 (2 elements in pack `webfx`)
+
+The elements `2-140` 旋升粒子圣诞树 (Rising particle Christmas tree) and `2-141` 许愿光尾圣诞树 (Wish-trail Christmas tree) in `packs/webfx/`
+take their idea from [Merry-Chrismas-trees](https://github.com/Luna1188/Merry-Chrismas-trees.)
+([demo](https://luna1188.github.io/Merry-Chrismas-trees./)) by Luna1188: a tree made of glowing particles, and a
+wish that flies to the top of the tree and bursts into heart-shaped fireworks. That repository states no license, so
+no code, shader, music or image of it is used; the code is written independently in Canvas 2D after the demo, and the
+colours are changed to a green tree with gold lights. They are under this repository's MIT License © 2026 sadjjk.
+
+## christmas-tree-3d by SimpleMkt (2 elements in pack `webfx`)
+
+The elements `2-143` 炸散星云圣诞树 (Nebula-burst Christmas tree) and `2-144` 圣诞树拍立得 (Christmas tree Polaroids)
+in `packs/webfx/` are Canvas 2D adaptations of [christmas-tree-3d](https://github.com/Lone3m-tech/christmas-tree-3d)
+([demo](https://simplemkt.cn/zh/lab/christmas-tree-3d/)) by 周冷清 (SimpleMkt). From `scene.js` and `config.js`:
+the tree size, spiral and particle layout, the explode positions and swirl, the twinkle and light-chase timing, and
+the classic palette. From `polaroids.js`: the flip spring (stiffness 34, damping 6.2, kick 2.6), the lift and tilt
+while flipping, and the layout of the Polaroid front and postcard back. The three.js scene, the photos, the music and
+the brand assets in `assets/brand/` are not used; the pictures on the cards are simple new drawings. Both elements
+carry the line `MIT License (c) 2026 SimpleMkt`. The license notice:
+
+> MIT License
+>
+> Copyright (c) 2026 SimpleMkt
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
+## 3D 粒子星光生日祝福 by AI says (1 element in pack `webfx`)
+
+The element `2-145` 星光聚成蛋糕 (Starlight birthday cake) in `packs/webfx/` takes its idea from the Xiaohongshu
+post [opus5.5 制作3D粒子星光生日祝福](https://www.xiaohongshu.com/explore/6b0855560000000026011dc1) by AI says and its
+demo template on htmlshare.cn: dust that spirals in and settles into a three-tier cake, lower parts first, candles that
+light one by one, and sphere, ring and heart fireworks after the candles are blown out. No license is stated, so no
+code, shader or music of it is used; the code is written independently in Canvas 2D after the demo. It is under
+this repository's MIT License © 2026 sadjjk.
+
+## Two local pages without credits (2 elements in pack `webfx`)
+
+The elements `2-146` 冰霜松针圣诞树 (Frosted pine Christmas tree) and `2-147` 粒子玫瑰花束 (Particle rose bouquet)
+in `packs/webfx/` take their idea from two standalone HTML pages given to the maintainer as files, 圣诞树.html
+("Merry Christmas · 2026") and ROSE.html ("To my friends"). Neither page names an author or a license, and no public
+source for them was found, so the elements have no `attribution` link. No code or shader of them is used; the code is
+written independently in Canvas 2D after how the pages look and move: a tree of frosted pine needles that blooms from
+the top, with baubles, lights, a spiral ribbon, a lens-flare star and fireworks; and a dome of 29 particle roses in
+wrapping paper and a satin bow, with rising motes, falling petals, hearts on a tap and a typed greeting. They are
+under this repository's MIT License © 2026 sadjjk. If you made either page and want credit, a change or a removal,
+use the [issue form](https://github.com/sadjjk/motion-prompt-zh/issues/new?template=3-removal.yml).
+
 ## Posts shown on the examples page
 
 The examples page (`found.html`) lists posts and articles by other people on X, Xiaohongshu, WeChat

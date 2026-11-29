@@ -1,0 +1,149 @@
+// Motion Prompt #1-270 · MIT License (c) 2026 Justin Finkelman · https://github.com/finktheartist/sakuga-vfx
+//
+// 风暴进度条 / Storm progress bar
+// 分类: 界面与网页 / 反馈 / 动漫特效
+// 动画表现: 白纸上粉色进度条一阵一阵往前涌，前沿的风暴云越滚越大，小石子浮起，出现「轰隆隆」。满格时冲击星和烟炸开，落下「砰！」，弹出大对勾。
+// 运动规格:
+//   - 进度条 300 × 38 px，边 4 px，圆角 19 px；粉色填充，左端 2 道宽 9 px 和 6 px 的白高光。
+//   - 0.6 秒开始加载：目标值一阵一阵地涨，进度以每秒 0.12–0.9 追上去，1.36 秒到 30%，3.23 秒到 100%。
+//   - 风暴云由 12 个圆组成，大小沿弹簧趋向 10 + 25 × √进度 px（刚度 90、阻尼 13），涌得快时上半部往后拖。
+//   - 云后共扯出 66 次碎云和速度线；前沿进到 16 px 内时，5 块小石子依次浮起。
+//   - 到 30% 时上方响起「轰隆隆」，宽 150 px，一直到满格前。
+//   - 到 100% 时条后炸开半径 92 px、15 个尖角的冲击星，11 片晶片和 7 团烟飞出，「砰！」宽 120 px 落下，粉色对勾弹出，地上留下 2 朵小云。
+// 适用场景: 适合文件上传、游戏加载、安装进度这类想把等待做得好看的加载条。
+// 标签: anime, progress-bar, loading, storm-cloud, impact, onomatopoeia
+// 尺寸: 539x208 px · 周期: 6.4 s
+// 依赖的公共代码: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/sakuga.js
+// 动画演示: https://sadjjk.github.io/motion-prompt-zh/?lang=zh-Hans#1-270
+//
+// cells[i](k, w, h, u)：k 为 CanvasRenderingContext2D，调用方已清空并包裹 save/restore；w、h 为尺寸，u 为 [0, cycle) 内的秒数。画面仅由 u 决定。
+// 以下为本效果代码，CELLS、常量和辅助函数位于依赖的公共代码中。
+
+// @element 05
+// 05 风暴进度条：进度条一阵一阵往前涌，前沿骑着一团会翻滚的风暴云，越载越大、涌得快时往后拖；云后扯出碎云和速度线，
+// 地上的小石子在前沿经过时浮起来，载到三成上方响起「轰隆隆」；满格时条后炸开大冲击星、云团四散、落下「砰！」，
+// 上方弹出粉色大对勾和闪光，地上留下两朵小云。
+CELLS[4] = (k, w, h, u) => {
+  paper(k);
+  const BW = 300, BH = 38, BXc = 270, CY = 118, L = BXc - BW / 2, R = BXc + BW / 2, TOP = CY - BH / 2, GY = CY + BH / 2 + 30;
+  const LOAD = 0.6, RATE = 2.6, HS = 1 / 240;
+  // 云的 12 个圆（相对位置和大小取自原作）
+  const LOBES = [[0, -0.95, 1], [0.78, -0.55, 0.74], [-0.72, -0.78, 0.72], [0.36, -1.7, 0.7], [-0.4, -1.62, 0.62], [1.1, -1.32, 0.52], [-1.18, -0.28, 0.52], [0.62, 0.3, 0.5], [-0.86, 0.5, 0.52], [-1.5, 0.82, 0.38], [-2.05, 1.0, 0.24], [0.16, 0.72, 0.4]];
+  const PEB = [0.14, 0.31, 0.5, 0.69, 0.87];
+  const S = memo('progress', () => {
+    // 按原作的演示逻辑逐格模拟一遍：目标值一阵快一阵慢地涨（这里整体加快到 RATE 倍，好在一个周期里载完），
+    // 进度以 0.12–0.9 /秒追目标；云的大小、拖拽、对勾、地上小云、每块石子的浮起都是弹簧，一起积分存表。
+    const N = Math.ceil(CYC / HS) + 2, A = {};
+    for (const n of ['p', 'S', 'drag', 'ck', 'rs', 'l0', 'l1', 'l2', 'l3', 'l4', 'v0', 'v1', 'v2', 'v3', 'v4']) A[n] = new Float32Array(N);
+    const sp = (s, to, K, D) => { for (let j = 0; j < 4; j++) { s.v += (-K * (s.x - to) - D * s.v) * HS / 4; s.x += s.v * HS / 4; } };
+    const size = { x: 0, v: 0 }, lag = { x: 0, v: 0 }, ck = { x: 0, v: 0 }, rest = { x: 0, v: 0 }, lift = PEB.map(() => ({ x: 0, v: 0 }));
+    let g = 0, p = 0, spd = 0, done = 0, said = 0, acc = 0; const em = [];
+    for (let i = 0; i < N; i++) {
+      const t = i * HS;
+      if (t >= LOAD && !done) {
+        const tau = t - LOAD;
+        g = Math.min(1, g + HS * RATE * Math.max(0, 0.14 + 0.115 * Math.sin(tau * 2.1) + 0.07 * Math.sin(tau * 4.7)));
+        const was = p; if (p < g) p = Math.min(g, p + HS * clamp((g - p) * 3, 0.12, 0.9));
+        spd = mix(spd, (p - was) / HS, Math.min(1, HS * 8));
+        if (p > 0.06 && spd > 0.02) { acc += HS * (4 + spd * 60); while (acc > 1) { acc -= 1; em.push([t, p, spd, em.length]); } }
+        if (!said && p > 0.3) said = t;
+        if (p >= 1) done = t;
+      }
+      const lead = L + 4 + (BW - 8) * p;
+      A.p[i] = p; A.S[i] = size.x; A.drag[i] = lag.x; A.ck[i] = ck.x; A.rs[i] = rest.x;
+      lift.forEach((q, j) => { A['l' + j][i] = q.x; A['v' + j][i] = q.v; });
+      sp(size, done || p < 0.015 ? 0 : 10 + 25 * Math.sqrt(p), 90, 13); sp(lag, done ? 0 : spd, 120, 16);
+      sp(ck, done ? 1 : 0, 260, 13); sp(rest, done ? 1 : 0, 160, 14);
+      lift.forEach((q, j) => sp(q, !done && lead > L + BW * PEB[j] - 16 ? 1 : 0, 70, 7));
+    }
+    return { A, N, em, said, done };
+  });
+  const fi = clamp(u / HS, 0, S.N - 1), i0 = Math.floor(fi), i1 = Math.min(S.N - 1, i0 + 1), at = n => mix(S.A[n][i0], S.A[n][i1], fi - i0);
+  const p = at('p'), done = S.done && u >= S.done, lead = L + 4 + (BW - 8) * p, F = fadeIn(u);
+
+  // 满格时条后的大冲击星
+  burst(k, u - S.done, R - 74, CY, 81, { r: 92, spikes: 15, life: 0.5 });
+  // 进度条：白底、4 px 墨边、圆角 19；粉色填充，左端两道斜白高光；复位时颜色淡出
+  k.save(); rr(k, L, TOP, BW, BH, 19); k.fillStyle = '#fff'; k.fill(); k.clip();
+  if (p > 0) {
+    k.globalAlpha = F; k.fillStyle = P.accent; k.fillRect(L, TOP, BW * p, BH);
+    k.fillStyle = 'rgba(255,255,255,0.92)';
+    for (const [hx, hw] of [[22, 9], [37, 6]]) if (BW * p > hx) { k.save(); k.translate(L + hx, TOP + 5); k.transform(1, 0, -0.53, 1, 0, 0); k.fillRect(0, 0, hw, 11); k.restore(); }
+  }
+  k.restore();
+  k.strokeStyle = P.ink; k.lineWidth = 4; rr(k, L, TOP, BW, BH, 19); k.stroke();
+
+  // 以下是每帧都画的“特效层”，复位时整体淡出
+  k.save(); k.globalAlpha = F;
+  // 地面线跟着填充往右画出来，带几簇小草
+  const reach = clamp(p * 1.25 + (done ? 1 : 0)), gx1 = mix(L + 10, R - 10, reach);
+  if (reach > 0.02) {
+    k.strokeStyle = P.line; k.lineWidth = 1.4; k.beginPath(); k.moveTo(L + 10, GY); k.lineTo(gx1, GY);
+    for (let x = L + 26; x < gx1 - 6; x += 37) { k.moveTo(x, GY); k.lineTo(x + 3, GY - 4); k.moveTo(x + 5, GY); k.lineTo(x + 6.5, GY - 2.5); }
+    k.stroke();
+  }
+  // 石子：前沿经过时浮起、轻轻转，满格后落回；刚往上浮时头顶冒 3 根粉线
+  PEB.forEach((pu, j) => {
+    const R2 = rng(160 + j), s = R2(3.4, 5.6), ph = R2(0, TAU), rot = R2(0.5), up = at('l' + j), lv = at('v' + j), px = L + BW * pu;
+    if (reach < pu - 0.04 && up < 0.01) return;
+    const pts = [[-1, 0.4], [-0.5, -0.8], [0.5, -1], [1, 0.1], [0.3, 0.9]].map(([a, b]) => [a * R2(0.8, 1.2), b * R2(0.8, 1.2)]);
+    const py = GY - s * 0.7 - up * (7 + s * 1.5) + Math.sin(u * 3 + ph) * 2 * up, path = new Path2D();
+    k.save(); k.translate(px, py); k.rotate(rot + up * Math.sin(u * 2 + ph) * 0.5);
+    pts.forEach(([a, b], n) => path[n ? 'lineTo' : 'moveTo'](a * s, b * s)); path.closePath(); shape(k, path, 1.1, s * 0.5); k.restore();
+    if (up > 0.15 && up < 0.9 && lv > 0.6) {
+      k.strokeStyle = P.accent; k.lineWidth = 2.4; k.beginPath();
+      for (const a of [-1.9, -1.57, -1.24]) { k.moveTo(px + Math.cos(a) * (s + 5), py + Math.sin(a) * (s + 5)); k.lineTo(px + Math.cos(a) * (s + 11), py + Math.sin(a) * (s + 11)); }
+      k.stroke();
+    }
+  });
+  // 满格后地上留下的两朵小云
+  const rs = Math.max(0, at('rs'));
+  if (rs > 0.02) for (const [x, d] of [[L + 34, -1], [R - 40, 1]]) {
+    blob(k, [[x, GY - 9 * rs, 8 * rs], [x + 8 * d, GY - 6 * rs, 6 * rs], [x - 6 * d, GY - 5 * rs, 5.5 * rs], [x + 2 * d, GY - 15 * rs, 5.5 * rs]].map(([a, b, r], n) => [a, b, r * (1 + Math.sin(u * 3 + n) * 0.06)]), 1.3, 1, true);
+    k.strokeStyle = P.line; k.lineWidth = 1.4; k.beginPath();
+    k.moveTo(x + d * 18, GY - 6); k.lineTo(x + d * 25, GY - 6); k.moveTo(x + d * 19, GY - 1.5); k.lineTo(x + d * 23, GY - 1.5); k.stroke();
+  }
+  // 风暴云：12 个圆轮流鼓起，看起来在往前滚；涌得快时上半部往后拖
+  const SZ = Math.max(0, at('S')), drag = at('drag');
+  if (SZ > 0.6) blob(k, LOBES.map(([lx, ly, lr], n) => {
+    const ph = hash(n + 11) * TAU, lw = 1.4 + 1.2 * hash(n + 23), boil = 1 + 0.16 * Math.sin(u * lw + ph), roll = 0.82 + 0.22 * Math.sin(u * 2.6 - n * 0.9);
+    return [lead + 3 + (lx + Math.cos(u * lw * 0.7 + ph) * 0.1 - drag * 1.6 * Math.max(0, -ly) * 0.5) * SZ, CY - 3 + (ly + Math.sin(u * lw * 0.7 + ph) * 0.1) * SZ, lr * SZ * boil * roll];
+  }), 1.6, 1, true);
+  // 对勾：满格后弹出，粗粉勾 + 4 根放射线 + 右上闪光
+  const c = Math.max(0, at('ck'));
+  if (c > 0.02) {
+    k.save(); k.translate(BXc + 4, TOP - 56); k.rotate((1 - c) * -0.5); k.scale(c, c);
+    k.strokeStyle = P.accent; k.lineWidth = 9; k.lineJoin = 'miter'; k.lineCap = 'butt';
+    k.beginPath(); k.moveTo(-28, 2); k.lineTo(-8, 22); k.lineTo(30, -26); k.stroke();
+    k.lineCap = 'round'; k.lineWidth = 4; k.beginPath();
+    for (const [a, d] of [[-2.6, 58], [-2.95, 60], [-0.35, 56], [-0.1, 60]]) { k.moveTo(Math.cos(a) * d, Math.sin(a) * d * 0.7); k.lineTo(Math.cos(a) * (d + 13), Math.sin(a) * (d + 13) * 0.7); }
+    k.stroke();
+    const s = 15 * (0.9 + 0.1 * Math.sin(u * 5)), q = s * 0.14, star = new Path2D(); k.translate(74, 28);
+    star.moveTo(0, -s); star.quadraticCurveTo(q, -q, s * 0.75, 0); star.quadraticCurveTo(q, q, 0, s); star.quadraticCurveTo(-q, q, -s * 0.75, 0); star.quadraticCurveTo(-q, -q, 0, -s);
+    k.fillStyle = P.fill; k.fill(star); k.strokeStyle = P.ink; k.lineWidth = 2.4; k.stroke(star);
+    k.restore();
+  }
+  k.restore();
+
+  // 云后扯出的碎云（一半）和速度线（另一半），偶尔冒小楔
+  for (const [t0, pp, sd, n] of S.em) {
+    const dt = u - t0; if (dt < 0 || dt > 0.8) continue;
+    const R3 = rng(900 + n), SZ0 = 10 + 25 * Math.sqrt(pp), ld = L + 4 + (BW - 8) * pp;
+    if (hash(n * 3 + 1) < 0.5) puff(k, dt, ld - SZ0 * R3(0.9, 1.6), TOP - SZ0 * R3(0.1, 0.9), 900 + n, { size: R3(3, 5.5) + pp * 3, n: 2, vx: -R3(40, 90), vy: R3(-12, 4), life: R3(0.4, 0.7) });
+    else lines(k, dt, ld - SZ0 * 1.4, TOP - SZ0 * R3(0.2, 1.3), 900 + n, { n: 1, dir: Math.PI, len: 30 + sd * 160, spread: 3, life: 0.3 });
+    if (hash(n * 3 + 2) < 0.16) ticks(k, dt, ld + SZ0 * 1.1, TOP - SZ0 * 1.5, { dir: -0.7, n: 3, r: 4, len: 8, life: 0.35 });
+  }
+  // 载到三成：「轰隆隆」（满格前缩没，让位给「砰！」）和两组小楔；弹出回弹最大时字顶离卡片上沿还留几像素，所以中心放在 TOP − 58
+  sfx(k, u - S.said, '轰隆隆', BXc - 34, TOP - 58, { width: 150, rot: -0.1, life: Math.min(2.9, S.done - S.said) });
+  ticks(k, u - S.said, BXc + 52, TOP - 84, { dir: -0.5, n: 2, r: 4, len: 10, life: 0.6 });
+  ticks(k, u - S.said, L + 8, TOP - 40, { dir: Math.PI + 0.3, n: 2, r: 4, len: 10, life: 0.6 });
+  // 满格：前面再炸一个小冲击星、晶片四散、7 团烟绕一圈散开、「砰！」
+  const D = S.done;
+  burst(k, u - D, R - 60, CY, 82, { r: 40, life: 0.3 });
+  shards(k, u - D, R - 60, CY, 83, { n: 11, speed: 270, size: 7, life: 0.9, arc: TAU });
+  for (let n = 0; n < 7; n++) {
+    const R4 = rng(90 + n), a = n / 7 * TAU + R4(0.5);
+    puff(k, u - D, R - 70 + Math.cos(a) * 70, CY + Math.sin(a) * 34, 90 + n, { size: R4(8, 13), n: 4, vx: Math.cos(a) * 46, vy: Math.sin(a) * 30 - 8, life: R4(0.6, 1) });
+  }
+  sfx(k, u - D, '砰！', BXc - 26, TOP - 62, { width: 120, rot: -0.12, life: 1.05 });
+};

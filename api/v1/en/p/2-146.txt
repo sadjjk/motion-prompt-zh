@@ -1,0 +1,17 @@
+Please use "Frosted pine Christmas tree" (霜をまとった松葉のクリスマスツリー), filed under "Effects & transitions / Particles & light".
+Motion Prompt #2-146
+
+What it is: In an icy blue night sky, a pine made of thousands of short needles grows downward from its tip in a swirl, the needles turning whiter towards the branch tips as if frosted; gold and ice-blue baubles, twinkling fairy lights, six-armed snowflakes and a spiral ribbon of light with bright beads follow, and the top star throws a wide horizontal lens flare; when the tree is complete a round of fireworks goes off on both sides, the whole tree turns slowly, and finally it swirls back in
+What the sample shows: Thousands of short needles swirl down from the tip into a frosted ice-blue pine, followed by a star flare, a light ribbon and fireworks.
+Spec:
+- One 6.4 s cycle: the tree grows from the tip downward over 0.2–2.8 s and shrinks back over 5.3–6.3 s, so 0 s and 6.4 s show only the night sky; the tree turns 0.22 radians per second about its vertical axis.
+- Tree shape: 16 tiers of branches, tier f (0 to 1) has length 0.085 + 0.9 × f, 6 + 11 × f branches and droop 0.04 + 0.24 × f, plus 16 short branches at the tip. Needles are scattered the original way, about 40,000 of them, and 15% are kept at random for the card, about 6,000.
+- Needle frost = position along the branch × 0.65 + nearness to the tip × 0.42 + 0.28 if pointing up / −0.14 if down + noise, mapped to 24 colour steps from dark blue #103058 through glacier blue #56aada to snow white #f8fdff.
+- Each part grows over 0.24 of bloom progress once progress reaches its start time, eased 1 − (1 − p)³; before that it is turned 1.6 radians about the trunk, its radius shrunk to 0.55 and dropped by 0.28; the top star lights up after 62% of the bloom.
+- Decorations: 56 baubles spaced by the golden angle of 2.4 radians in 5 colour styles; 86 fairy lights; 17 snowflakes; the spiral ribbon winds 4.95 turns with a bead every 4 segments, and a pulse of light runs down it at 0.24 per second.
+- Fireworks: 11 per cycle, 6 of them in a row on both sides of the tree over 3.5–4.08 s; drag factor 0.24 per second (0.36 for willow), gravity 0.048 (0.085 for willow), and spark opacity falls with the remaining life to the power 1.32.
+When to use it: Use it as a hero for Christmas and winter campaign pages, holiday greeting cards and countdown pages, or as the opening animation of a winter-themed product.
+
+Reference implementation (Canvas 2D, a function whose picture depends only on the time): https://sadjjk.github.io/motion-prompt-zh/api/v1/en/e/2-146.txt
+Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
+Keep the shapes, timing and easing values of the reference implementation as they are, and change only the text, colours and assets to fit what I am making.

@@ -1,0 +1,17 @@
+Please use "Dash toast" (ダッシュ・トースト), filed under "Feedback / Anime effects".
+Motion Prompt #1-271
+
+What it is: An anime-style toast that streaks in from the left as a smear with speed lines behind it, lands in a cloud of dust with a screentone “嗖！” (whoosh), and after a while shrinks away
+What the sample shows: On white paper, a “保存成功！” toast streaks in from the left, and when it stops dust and speed lines burst out and a screentone “嗖！” lands. After a while it shrinks away.
+Spec:
+- The toast is 236 × 56 px with a 15 px corner radius, a 3.2 px border and a lavender shadow; the icon is 28 px across.
+- At 0.8 s it is flung in from 280 px to the left at 1000 px/s on a spring (stiffness 280, damping 18), overshooting by up to 38 px.
+- While fast it stretches up to 2.5 times wide and squashes to 1/√ of that; a speed line comes off its left edge on most frames.
+- It lands at 0.93 s: 9 speed lines shoot back, 3 clouds of dust rise under it, 4 shards fly and “嗖！” lands 110 px wide in screentone dots.
+- A wobble arc appears on the right, and a small puff comes off the right end.
+- It stays 2.6 s, and at 3.53 s shrinks to nothing on a spring (stiffness 500, damping 26) with a small puff.
+When to use it: Use it for toasts such as saved, sent or achievement unlocked where the moment of telling should feel big, especially in games or playful apps.
+
+Reference implementation (Canvas 2D, a function whose picture depends only on the time): https://sadjjk.github.io/motion-prompt-zh/api/v1/en/e/1-271.txt
+Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/sakuga.js
+Keep the shapes, timing and easing values of the reference implementation as they are, and change only the text, colours and assets to fit what I am making.

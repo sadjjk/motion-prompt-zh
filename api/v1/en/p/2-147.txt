@@ -1,0 +1,17 @@
+Please use "Particle rose bouquet" (粒子のバラの花束), filed under "Effects & transitions / Particles & light".
+Motion Prompt #2-147
+
+What it is: In a dark crimson night, tens of thousands of dots spiral up from below into a full bouquet of red roses: 29 blooms in a round dome, wrapped in cream paper and tied with a red satin bow, ringed by leaves and baby's breath, with motes of light rising round it and petals drifting across the whole frame; on the right, "To my friends" fades in with two lines of wishes typed out character by character, a cursor tap on the bouquet throws out a handful of hearts, and finally the bouquet spirals away
+What the sample shows: Tens of thousands of dots spiral into a bouquet of red roses, with rising motes, drifting petals and hearts on a tap.
+Spec:
+- Bouquet: 29 roses in a dome of 1 + 6 + 10 + 12, each with 22 petals unfolding at the golden angle of 2.39996 rad; plus stems, 24 leaves, 12 sprigs of baby's breath, 10 sheets of wrapping paper and the ribbon. The original page uses about 100,000 dots; the card samples each part down to about 22,700.
+- Bloom: dots grow in one by one over 0.2–3.0 s, each settling within 0.24 of progress after its own birth time; before that it is turned away round the vertical axis, pulled in to 0.56 times its radius and lowered. Over 5.2–6.2 s the bouquet goes back the same way.
+- Camera distance 12.2 and pitch 0.12 rad; the bouquet turns 0.138 rad per second and, once grown, breathes by ±0.65%.
+- Motes of light loop upwards round the bouquet and fade at both ends; 46 petals fall in front, middle and back layers, appearing once the bouquet is 48% grown and turning at 0.3 times the bouquet's rotation.
+- The text fades in over 1.5 s from 0.7 s; typing starts at 1.2 s at 0.1 s per character; at 4.05 s the cursor taps the bouquet and 9 hearts fly out, each 25 ms after the last, for 1.65 s.
+- Both 0 s and 6.4 s show the empty night with the bouquet and text gone, so the loop matches end to end.
+When to use it: Use it for Valentine's, birthday, anniversary and thank-you greeting pages, e-cards, flower or gift order confirmations, and romantic landing-page headers.
+
+Reference implementation (Canvas 2D, a function whose picture depends only on the time): https://sadjjk.github.io/motion-prompt-zh/api/v1/en/e/2-147.txt
+Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
+Keep the shapes, timing and easing values of the reference implementation as they are, and change only the text, colours and assets to fit what I am making.

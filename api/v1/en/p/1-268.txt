@@ -1,0 +1,17 @@
+Please use "Drag-trail slider" (引きずりスライダー), filed under "Feedback / Anime effects".
+Motion Prompt #1-268
+
+What it is: An anime-style slider where the thumb lags behind on a spring and stretches into a teardrop; dragging fast rolls up cumulus behind it with speed lines and chips and the sound effect “嗖——” (whoosh), and letting go sends a crescent flying ahead
+What the sample shows: On white paper, a cursor grabs the thumb and drags it right fast. The thumb lags and stretches into a teardrop, clouds and speed lines roll up behind it and “嗖——” flies off. On release a crescent flies ahead and smoke is left behind.
+Spec:
+- The track is 300 × 14 px with a 3.2 px border; the thumb is 28 px across and the value bubble is at least 46 px wide.
+- From 1.0 to 1.6 s the cursor drags the value from 15% to 90%; the thumb follows on a spring (stiffness 420, damping 30).
+- With speed, the thumb stretches up to 2.5 times wide and squashes to 1/√ of that; the bubble leans back up to 14°.
+- While the speed is over 0.35, a puff, a speed line and sometimes a chip come off behind the thumb for every 1/20 of travel, 14 in all.
+- At 1.26 s, the fastest point, “嗖——” flies up 120 px wide.
+- At 1.62 s the cursor lets go: a 150 px crescent flies ahead with a 24 px impact star and 4 shards; 0.52 s later 2 puffs and a wobble arc are left behind.
+When to use it: Use it for sliders such as volume, brightness or price range where the drag should feel lively, especially in game settings or playful product pages.
+
+Reference implementation (Canvas 2D, a function whose picture depends only on the time): https://sadjjk.github.io/motion-prompt-zh/api/v1/en/e/1-268.txt
+Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/sakuga.js
+Keep the shapes, timing and easing values of the reference implementation as they are, and change only the text, colours and assets to fit what I am making.

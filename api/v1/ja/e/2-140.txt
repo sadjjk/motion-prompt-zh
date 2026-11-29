@@ -1,0 +1,48 @@
+// Motion Prompt #2-140 · MIT License (c) 2026 sadjjk · https://github.com/Luna1188/Merry-Chrismas-trees.
+//
+// らせんで育つ粒子のクリスマスツリー / Rising particle Christmas tree
+// 分類: モーショングラフィックス / エフェクト・トランジション / 粒子・光
+// 何が起きるか: 暗い夜空で緑の光の粒が根元かららせんを描いて上り、金色のライトを巻いた木の形に積み上がる。赤・金・青のオーナメントがぽんぽんと現れ、てっぺんに金の星が出て瞬き、横に MERRY CHRISTMAS が浮かぶ。木はゆっくり回り、雪が降り続ける。
+// 動きの仕様:
+//   - 木は 540 個の点でできている。円すい面に 3 段階の緑の粒が 390 個、根元からてっぺんまで 1.6 周する 3 本のらせんの金色のライトが 108 個、赤・金・青のオーナメントが 42 個。高さ 158 px、根元の半径 66 px
+//   - 緑の粒とライトはそれぞれ 0.3 + 1.8 × 高さ 秒（さらに最大 0.3 秒ずらす）に現れはじめ、0.8 秒で根元の外側かららせんを描いて定位置に入るので、木は下から上へ育つ。オーナメントは 2.1–3.05 秒の間にその場で 1 つ 0.35 秒ずつ、1.3 倍まで行きすぎてはずむように出る
+//   - 木は周期ごとに 1/3 回転する。粒は 120° ごとにくり返す配置なので、周期の終わりは 0 秒とつながる。手前の粒は最大 1.45 倍に大きく明るく描き、オーナメントは手前のものを奥のものの上に重ねる
+//   - 金の星は 2.7–3.1 秒に 1.25 倍まで行きすぎてはずむように出て、その後 0.8 秒ごとに瞬く。金色の MERRY と赤い CHRISTMAS は 3.0–3.8 秒にフェードインする
+//   - 雪は 46 粒で、周期ごとに 1 回か 2 回降り、左右に最大 6 px 揺れる
+// 使いどころ: クリスマスのキャンペーンページ、ホリデーカード、年末のイベントやギフト企画のヒーローなど、夜の雰囲気で季節感を出したいところ。
+// タグ: christmas, particles, glow, 3d-rotation, build-up, ornaments, snow
+// サイズ: 539x208 px · 1周: 6.4 s
+// 依存する共通コード: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
+// 動く見本: https://sadjjk.github.io/motion-prompt-zh/?lang=ja#2-140
+//
+// cells[i](k, w, h, u) … k = CanvasRenderingContext2D（呼ぶ側でクリアと save/restore 済み）、w・h = サイズ、u = 秒（0 以上 1周 未満）。u だけで絵が決まる。
+// ここからこの効果のコード。CELLS や定数・補助関数は依存する共通コードにある。
+
+// @element 42
+// 42 旋升粒子圣诞树：绿色光点从树底旋着升起、由下往上长成一棵锥形树，缠着金色灯串；随后装饰球一颗颗弹出，树顶亮起金星，树慢慢自转，雪一直在下
+CELLS[41] = (k, w, h, u) => {
+  xmasSky(k);
+  const F = fadeIn(u), a = XMAS_TURN * u / CYC;
+  xmasSnow(k, u, 46, 1);
+  // 地光：树长成的过程中亮起来
+  xmasGlow(k, 270, 192, 120, 0.3 * seg(u, 0.4, 2.9) * F, 'gold');
+  // 树身和灯串：每个点在 0.3 + 1.8·h 秒（再错开最多 0.3 秒）开始出现，0.8 秒长到位，由下往上长；
+  // 装饰球：2.1 秒起错开最多 0.6 秒，各用 0.35 秒弹出，回弹到 1.3 倍
+  xmasTree(k, 270, 190, 158, 66, a, (hh, j, kind) => {
+    if (kind === 2) {
+      const q = seg(u, 2.1 + 0.6 * hash(j + 700), 2.45 + 0.6 * hash(j + 700));
+      return (q < 1 ? out3(q) * (1 + 0.3 * Math.sin(Math.PI * q)) : 1) * F;
+    }
+    const t0 = 0.3 + 1.8 * hh + 0.3 * hash(j + 300);
+    return out3(seg(u, t0, t0 + 0.8)) * F;
+  });
+  // 星星 2.7 秒弹出（0.4 秒，回弹 1.25 倍），之后每 0.8 秒闪一次
+  const st = seg(u, 2.7, 3.1), pop = st < 1 ? out3(st) * (1 + 0.25 * Math.sin(Math.PI * st)) : 1;
+  xmasStar(k, 270, 28, 8 * pop, st > 0 ? (0.8 + 0.2 * Math.sin(TAU * (u - 2.7) / 0.8)) * F : 0);
+  // 左侧标题，3.0–3.8 秒淡入：MERRY 金色、CHRISTMAS 红色
+  const ta = seg(u, 3.0, 3.8) * F;
+  if (ta > 0) {
+    txt(k, 'MERRY', 52, 96, "italic 300 22px Georgia, 'Times New Roman', serif", `rgba(255,222,140,${ta})`);
+    txt(k, 'CHRISTMAS', 52, 122, "italic 300 22px Georgia, 'Times New Roman', serif", `rgba(240,90,80,${ta})`);
+  }
+};

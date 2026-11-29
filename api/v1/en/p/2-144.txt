@@ -1,0 +1,17 @@
+Please use "Christmas tree Polaroids" (クリスマスツリーのポラロイド), filed under "Effects & transitions / Transitions".
+Motion Prompt #2-144
+
+What it is: Three Polaroids of Christmas trees sit in a row on a night sky, and each can be clicked: it flips over to its postcard back as if on a spring, overshooting a little before settling, lifting toward the viewer and throwing out stardust; a second click flips it back the same way
+What the sample shows: Three Christmas tree Polaroids are clicked in turn, spring over to their postcard backs with an overshoot, then flip back one by one.
+Spec:
+- The flip angle is driven by a spring: force per second is (target − angle) × 34 and the velocity decays to exp(−6.2) of itself each second; a click switches the target between 0 and π and adds ±2.6 to the velocity.
+- Each of the three cards has its own spring; the cursor clicks them left to right at 0.5, 1.3 and 2.1 s to flip them to the back; each is edge-on (90°) about 0.2 s after its click, overshoots by about 25° at 0.6 s and settles at 1.7 s.
+- It then clicks them left to right again at 3.0, 3.8 and 4.6 s to flip them back; the last card settles at 6.27 s and 6.4 s matches 0 s.
+- While turning, a card lifts 7 px and grows to 1.1× following sin(angle), pitches sin(angle) × 0.12 + velocity × 0.025 rad and tilts −velocity × 0.018 rad; the click adds a 0.14 pop that decays as exp(−7.5t); the turning card is drawn on top.
+- Each face is drawn as 40 vertical strips in perspective; when the back faces the viewer the strips are taken in reverse, so the back text is not mirrored; the card darkens as it turns edge-on, by at most 50%, and a highlight sweeps along the diagonal.
+- Each click bursts 12 four-point stardust sparks from that card’s centre, flying 60–94 px out and fading within 0.9 s; the three cards are scaled to 0.9 and spaced 150 px apart.
+When to use it: Use it for holiday albums, e-cards or memory walls with a row of cards that show a photo on the front and a message on the back.
+
+Reference implementation (Canvas 2D, a function whose picture depends only on the time): https://sadjjk.github.io/motion-prompt-zh/api/v1/en/e/2-144.txt
+Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
+Keep the shapes, timing and easing values of the reference implementation as they are, and change only the text, colours and assets to fit what I am making.

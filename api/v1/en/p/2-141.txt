@@ -1,0 +1,16 @@
+Please use "Wish-trail Christmas tree" (願いの光が飛ぶクリスマスツリー), filed under "Effects & transitions / Particles & light".
+Motion Prompt #2-141
+
+What it is: An interaction where a wish typed into a box and sent becomes a point of light that flies in an arc to the top of a Christmas tree trailing gold light, then the star flares and a heart-shaped firework bursts
+What the sample shows: In an input box at the lower left of a night sky, a wish is typed letter by letter and the send button is pressed. A point of light flies in an arc to the top of the tree on the right, trailing gold light. When it lands the star flares and a red and gold heart-shaped firework spreads out and fades as it falls.
+Spec:
+- The input box is 178 × 32 px. The wish is typed in 0.5–1.7 s, and the send button is pressed at 1.85–2.05 s, shrinking to 0.82 times and springing back.
+- At 2.0–2.3 s the text fades out, and in 2.0–3.4 s the point of light flies along a quadratic Bézier curve from the button to the star. Its control point sits above the top edge, so the arc bulges upwards.
+- The trail is the point's positions over the previous 24 moments, 0.028 s apart. The older the position, the smaller and dimmer it is.
+- At 3.4 s the star flares to 1.9 times its size and brightness and settles back by about e^(−2.2t). The tree brightens from 80% to 100% in 3.4–3.9 s.
+- The heart firework has 2 rings of 40 red and 26 gold points on the heart curve x = 16 sin³t, y = −(13 cos t − 5 cos 2t − 2 cos 3t − cos 4t). In 1 s they spread to 2.3 and 1.3 times, the inner ring 0.12 s later, sinking 14·t² px. They have faded out by 5.0 s.
+When to use it: Use it for wish or message boards at Christmas or Valentine's, comment submission on event pages, or sending a gift card message, where the words should visibly reach their destination.
+
+Reference implementation (Canvas 2D, a function whose picture depends only on the time): https://sadjjk.github.io/motion-prompt-zh/api/v1/en/e/2-141.txt
+Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
+Keep the shapes, timing and easing values of the reference implementation as they are, and change only the text, colours and assets to fit what I am making.

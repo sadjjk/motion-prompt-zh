@@ -1,0 +1,134 @@
+// Motion Prompt #2-146 · MIT License (c) 2026 sadjjk · https://sadjjk.github.io/motion-prompt-zh/#2-146
+//
+// Frosted pine Christmas tree / 霜をまとった松葉のクリスマスツリー
+// Category: Motion graphics / Effects & transitions / Particles & light
+// What happens: Thousands of short needles swirl down from the tip into a frosted ice-blue pine, followed by a star flare, a light ribbon and fireworks.
+// Motion spec:
+//   - One 6.4 s cycle: the tree grows from the tip downward over 0.2–2.8 s and shrinks back over 5.3–6.3 s, so 0 s and 6.4 s show only the night sky; the tree turns 0.22 radians per second about its vertical axis.
+//   - Tree shape: 16 tiers of branches, tier f (0 to 1) has length 0.085 + 0.9 × f, 6 + 11 × f branches and droop 0.04 + 0.24 × f, plus 16 short branches at the tip. Needles are scattered the original way, about 40,000 of them, and 15% are kept at random for the card, about 6,000.
+//   - Needle frost = position along the branch × 0.65 + nearness to the tip × 0.42 + 0.28 if pointing up / −0.14 if down + noise, mapped to 24 colour steps from dark blue #103058 through glacier blue #56aada to snow white #f8fdff.
+//   - Each part grows over 0.24 of bloom progress once progress reaches its start time, eased 1 − (1 − p)³; before that it is turned 1.6 radians about the trunk, its radius shrunk to 0.55 and dropped by 0.28; the top star lights up after 62% of the bloom.
+//   - Decorations: 56 baubles spaced by the golden angle of 2.4 radians in 5 colour styles; 86 fairy lights; 17 snowflakes; the spiral ribbon winds 4.95 turns with a bead every 4 segments, and a pulse of light runs down it at 0.24 per second.
+//   - Fireworks: 11 per cycle, 6 of them in a row on both sides of the tree over 3.5–4.08 s; drag factor 0.24 per second (0.36 for willow), gravity 0.048 (0.085 for willow), and spark opacity falls with the remaining life to the power 1.32.
+// When to use it: Use it as a hero for Christmas and winter campaign pages, holiday greeting cards and countdown pages, or as the opening animation of a winter-themed product.
+// Tags: christmas, christmas-tree, pine-needles, frost, particles, bloom, lens-flare, fireworks, snow
+// Size: 539x208 px · Cycle: 6.4 s
+// Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
+// Live demo: https://sadjjk.github.io/motion-prompt-zh/?lang=en#2-146
+//
+// cells[i](k, w, h, u): k = CanvasRenderingContext2D (already cleared and wrapped in save/restore by the caller), w,h = size, u = seconds in [0, cycle). The picture depends only on u.
+// The code of this effect starts here. CELLS, constants and helpers live in the shared code it depends on.
+
+// @element 48
+// 48 冰霜松针圣诞树：冰蓝夜空里，一棵由几千根短针叶组成的松树从树尖往下旋着长出来，枝尖挂霜发白，
+// 金色和冰蓝的装饰球、闪烁小灯、六瓣雪花和一条亮珠螺旋光带依次出现，树顶星拉出横向的镜头光芒；
+// 树长好时两侧连放一轮烟花，整棵树慢慢转，最后旋着收回
+CELLS[47] = (k, w, h, u) => {
+  const P = FRS_PAL, col = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  // 夜空：中心偏亮的径向渐变 + 树后的一团冰蓝光晕
+  const bg = k.createRadialGradient(CW * 0.5, CH * 0.46, Math.min(CW, CH) * 0.05, CW * 0.5, CH * 0.48, Math.max(CW, CH) * 0.85);
+  bg.addColorStop(0, rgb(P.bgCenter)); bg.addColorStop(0.4, rgb(P.bgMid)); bg.addColorStop(0.78, rgb(P.bgEdge)); bg.addColorStop(1, '#02040a');
+  k.fillStyle = bg; k.fillRect(0, 0, CW, CH);
+  const rev = seg(u, FRS_GROW[0], FRS_GROW[1]) * (1 - seg(u, FRS_SHRINK[0], FRS_SHRINK[1]));
+  const au = k.createRadialGradient(CW * 0.5, CH * 0.52, 0, CW * 0.5, CH * 0.52, Math.min(CW, CH) * 0.48);
+  const am = 0.35 + 0.65 * rev;
+  au.addColorStop(0, col(P.aura, 0.22 * am)); au.addColorStop(0.55, col(P.aura, 0.07 * am)); au.addColorStop(1, col(P.aura, 0));
+  k.fillStyle = au; k.fillRect(0, 0, CW, CH);
+  // 星星：闪烁频率是周期的整数倍，首尾一致
+  for (let i = 0; i < 60; i++) {
+    const tw = 0.52 + 0.48 * Math.sin(TAU * (1 + (i % 3)) * u / CYC + hash(i + 81000) * TAU);
+    k.fillStyle = `rgba(222,240,255,${(0.16 + 0.56 * hash(i + 81500)) * tw})`;
+    const r = 0.4 + 0.8 * hash(i + 82000);
+    k.beginPath(); k.arc(hash(i + 82500) * CW, hash(i + 83000) * CH * 0.92, r, 0, TAU); k.fill();
+  }
+  frsDrawFireworks(k, u);
+  // 树：所有部件按深度从远到近画；针叶是短线，雾团 / 雪花 / 装饰球是贴图，小灯 / 光带 / 亮珠叠加发光
+  const T = frsTree(), yaw = 0.25 + 0.22 * u, pitch = 0.04;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const items = [];
+  const put = (kind, p) => {
+    const bl = frsBloom(p, rev);
+    if (!bl) return;
+    const [x, y, z, e] = bl, pr = frsProj(x, y, z, cy, sy, cp, sp);
+    items.push({ kind, p, x, y, z, e, pr });
+  };
+  for (const name of ['trunk', 'needle', 'puff', 'light', 'flake', 'bauble', 'bead']) for (const p of T[name]) put(name, p);
+  items.sort((a, b) => a.pr[2] - b.pr[2]);
+  const glowW = frsGlow([225, 245, 255]), glowT = frsGlow(P.ribbonOuter), glowG = frsGlow([255, 218, 115]);
+  k.lineCap = 'round';
+  for (const it of items) {
+    const [sx, sy2, rz, sc] = it.pr, e = it.e, p = it.p, ds = clamp((rz + 1.05) / 2, 0.28, 1.15);
+    if (it.kind === 'needle') {
+      const [ex, ey] = frsProj(it.x + p.dx * e, it.y + p.dy * e, it.z + p.dz * e, cy, sy, cp, sp);
+      k.globalAlpha = clamp(p.a * e * (0.48 + 0.62 * ds), 0.16, 1);
+      k.strokeStyle = FRS_BINS[p.bin]; k.lineWidth = 0.75;
+      k.beginPath(); k.moveTo(sx, sy2); k.lineTo(ex, ey); k.stroke();
+    } else if (it.kind === 'trunk') {
+      k.globalAlpha = e; k.fillStyle = p.c;
+      k.beginPath(); k.arc(sx, sy2, Math.max(0.5, p.sz * sc * 0.5), 0, TAU); k.fill();
+    } else if (it.kind === 'puff') {
+      const r = p.sz * sc * e * 1.2;
+      k.globalAlpha = clamp(p.a * e * ds, 0.08, 0.62); k.drawImage(p.tint ? glowT : glowW, sx - r, sy2 - r, 2 * r, 2 * r);
+    } else if (it.kind === 'flake') {
+      const s = p.sz * sc * 2.4 * e;
+      k.save(); k.translate(sx, sy2); k.rotate(p.rot + u * p.spin); k.globalAlpha = p.a * e * ds;
+      k.drawImage(frsFlake(), -s / 2, -s / 2, s, s); k.restore();
+    } else if (it.kind === 'bauble') {
+      const s = p.sz * sc * 2.7 * e;
+      k.globalAlpha = clamp(e * (0.55 + 0.45 * ds)); k.drawImage(frsBauble(p.st), sx - s / 2, sy2 - s / 2, s, s);
+    } else {
+      // 小灯 / 亮珠：叠加发光，闪烁
+      k.globalCompositeOperation = 'lighter';
+      if (it.kind === 'light') {
+        const tw = 0.45 + 0.55 * Math.sin(u * p.sp + p.ph), r = p.sz * sc * e * (0.78 + 0.52 * tw);
+        k.globalAlpha = clamp((0.38 + 0.62 * tw) * e * ds, 0.14, 1); k.drawImage(p.warm ? glowG : glowT, sx - r, sy2 - r, 2 * r, 2 * r);
+      } else {
+        const tw = 0.68 + 0.32 * Math.sin(u * 4.2 - p.t * 24), r = p.sz * sc * e * (0.9 + 0.45 * tw);
+        k.globalAlpha = clamp(e * ds); k.drawImage(glowT, sx - r, sy2 - r, 2 * r, 2 * r);
+        k.fillStyle = '#ffffff'; k.beginPath(); k.arc(sx, sy2, Math.max(0.55, 0.26 * r), 0, TAU); k.fill();
+      }
+      k.globalCompositeOperation = 'source-over';
+    }
+  }
+  k.globalAlpha = 1;
+  // 螺旋光带：外层冰蓝宽线 + 中层浅蓝 + 白芯，三层叠加；一道亮光沿光带往下流
+  k.save(); k.globalCompositeOperation = 'lighter';
+  const rib = T.ribbon, wave = (u * 0.24) % 1;
+  let prev = null;
+  for (const p of rib) {
+    const bl = frsBloom(p, rev);
+    if (!bl) { prev = null; continue; }
+    const pr = frsProj(bl[0], bl[1], bl[2], cy, sy, cp, sp);
+    if (prev) {
+      const e = bl[3], ws = (1.35 - 0.52 * p.t) * (pr[3] / 360), ff = clamp((pr[2] + 1) / 1.9, 0.26, 1) * e;
+      const d = Math.abs(p.t - wave), boost = d < 0.09 ? 1 + (1 - d / 0.09) * 0.65 : 1;
+      const line = (c, a, wd) => { k.strokeStyle = c; k.globalAlpha = clamp(a); k.lineWidth = wd; k.beginPath(); k.moveTo(prev[0], prev[1]); k.lineTo(pr[0], pr[1]); k.stroke(); };
+      line(rgb(P.ribbonOuter), 0.42 * ff * boost, Math.max(0.8, 9.6 * ws));
+      line(rgb(P.ribbonMid), 0.68 * ff * boost, Math.max(0.45, 4.4 * ws));
+      line('#ffffff', 0.92 * ff, Math.max(0.3, 1.85 * ws));
+    }
+    prev = pr;
+  }
+  k.restore();
+  // 树顶星：绽放过 62% 后亮起
+  const sa = clamp((rev - 0.62) / 0.32);
+  if (sa > 0) {
+    const [sx, sy2, , sc] = frsProj(0, FRS_TOP - 0.04, 0, cy, sy, cp, sp);
+    frsStar(k, sx, sy2, sc, u, sa);
+  }
+  // 雪：小雪点每周期正好落下一屏、左右轻摆；几片大雪花慢慢转着落
+  k.fillStyle = 'rgb(232,246,255)';
+  for (let i = 0; i < 46; i++) {
+    const y = ((hash(i + 84000) + u / CYC) % 1) * (CH + 8) - 4;
+    const x = hash(i + 84500) * CW + 6 * Math.sin(TAU * u / CYC + hash(i + 85000) * TAU);
+    k.globalAlpha = 0.2 + 0.58 * hash(i + 85500);
+    k.beginPath(); k.arc(x, y, 0.5 + 0.9 * hash(i + 86000), 0, TAU); k.fill();
+  }
+  for (let i = 0; i < 7; i++) {
+    const y = ((hash(i + 86500) + u / CYC) % 1) * (CH + 24) - 12, s = 7 + 8 * hash(i + 87000);
+    const x = hash(i + 87500) * CW + 10 * Math.sin(TAU * u / CYC + i);
+    k.save(); k.translate(x, y); k.rotate(TAU * u / CYC * (i % 2 ? 1 : -1) + i); k.globalAlpha = 0.45 + 0.35 * hash(i + 88000);
+    k.drawImage(frsFlake(), -s / 2, -s / 2, s, s); k.restore();
+  }
+  k.globalAlpha = 1;
+};

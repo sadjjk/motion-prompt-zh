@@ -1,0 +1,65 @@
+// Motion Prompt #1-269 · MIT License (c) 2026 Justin Finkelman · https://github.com/finktheartist/sakuga-vfx
+//
+// Slash checkbox / 斬撃チェックボックス
+// Category: UI & Web / Feedback / Anime effects
+// What happens: On white paper, a cursor clicks the checkbox. The box shrinks and spins back, two crescents slash past, crystals fly, the tick draws itself, a screentone “唰！” lands and a glint follows. A second click erases the tick with a small puff.
+// Motion spec:
+//   - The box is 44 px square with a 10 px corner radius, a 3.2 px border and a lavender shadow; the label “记住我” sits 14 px to its right.
+//   - At 1.2 s it is ticked: the box jumps to 0.68 and springs back (stiffness 600, damping 13), turning by (1 − scale) × 20°.
+//   - 2 pink crescents, 150 px and 110 px long, sweep round the box over 0.5 and 0.55 s; 6 speed lines and 6 crystals fly out.
+//   - The tick starts 0.08 s after the click and draws itself in 0.24 s; “唰！” lands 100 px wide in screentone dots.
+//   - 0.38 s after the click a glint opens beside the box.
+//   - At 3.6 s it is unticked: the box springs again, the tick erases in 0.24 s and a small puff comes off.
+// When to use it: Use it for checkboxes such as remember me, agree to terms or mark a task done where ticking should feel big, especially in games or playful to-do apps.
+// Tags: anime, checkbox, slash, crescent, screentone, onomatopoeia
+// Size: 539x208 px · Cycle: 6.4 s
+// Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/sakuga.js
+// Live demo: https://sadjjk.github.io/motion-prompt-zh/?lang=en#1-269
+//
+// cells[i](k, w, h, u): k = CanvasRenderingContext2D (already cleared and wrapped in save/restore by the caller), w,h = size, u = seconds in [0, cycle). The picture depends only on u.
+// The code of this effect starts here. CELLS, constants and helpers live in the shared code it depends on.
+
+// @element 04
+// 04 斩击复选框：点下方框，方框缩一下再转着弹回；两道月牙绕着方框划过、速度线和晶片飞出，对勾自己画出来，
+// 上方落下网点字「唰！」，随后闪一下；再点一下取消，对勾擦掉，冒出一小团烟。
+CELLS[3] = (k, w, h, u) => {
+  paper(k);
+  const BX = 232, BY = 124, BS = 44, T1 = 1.2, T2 = 3.6;
+  // 方框：每次点击从 0.68 倍弹回 1（刚度 600、阻尼 13），同时转 (1 − 缩放) × 20°
+  let y = 1;
+  if (u >= T1) y = spring(u - T1, 0.68, 1, 600, 13);
+  if (u >= T2) y = spring(u - T2, 0.68, 1, 600, 13);
+  // 对勾：勾上 0.08 秒后用 0.24 秒画出，取消时 0.08 秒后用 0.24 秒擦掉（原作 stroke-dashoffset 过渡）
+  const tick = u < T2 ? out3(seg(u, T1 + 0.08, T1 + 0.32)) : 1 - out3(seg(u, T2 + 0.08, T2 + 0.32));
+
+  // 两道月牙画在方框后面，免得盖住方框
+  slash(k, u - T1, BX + 8, BY + 2, { len: 150, ang: -0.42, thick: 13, life: 0.5 });
+  slash(k, u - T1, BX - 6, BY + 12, { len: 110, ang: 2.72, thick: 7, life: 0.55 });
+
+  k.save(); k.translate(BX, BY); k.rotate((1 - y) * 20 * Math.PI / 180); k.scale(y, y);
+  k.fillStyle = P.shade; rr(k, -BS / 2 + 6, -BS / 2 + 7, BS, BS, 10); k.fill();
+  k.fillStyle = '#fff'; rr(k, -BS / 2, -BS / 2, BS, BS, 10); k.fill();
+  k.strokeStyle = P.ink; k.lineWidth = 3.2; k.stroke();
+  if (tick > 0.001) {
+    // 对勾三点取自原作 viewBox 20 的路径，放大 1.5 倍；总长约 29 px，按 tick 画出前一段
+    const pts = [[-9.75, 0.75], [-3, 7.5], [9.75, -7.5]], len = 29.3;
+    k.beginPath(); k.moveTo(...pts[0]); k.lineTo(...pts[1]); k.lineTo(...pts[2]);
+    k.setLineDash([len * tick, len]); k.strokeStyle = P.ink; k.lineWidth = 6; k.lineCap = 'round'; k.lineJoin = 'round'; k.stroke(); k.setLineDash([]);
+  }
+  k.restore();
+  k.font = `800 20px ${SANS}`; k.fillStyle = P.ink; k.textAlign = 'left'; k.textBaseline = 'middle';
+  k.fillText('记住我', BX + BS / 2 + 14, BY + 1);
+
+  // 勾上：速度线、晶片四散、网点拟声字，0.38 秒后闪光
+  lines(k, u - T1, BX - 34, BY + 26, 41, { n: 6, dir: 2.75, len: 60, spread: 14 });
+  shards(k, u - T1, BX, BY, 42, { n: 6, speed: 190, size: 6, arc: TAU, grav: 260 });
+  kira(k, u - T1 - 0.38, BX + 24, BY - 22, { r: 9 });
+  sfx(k, u - T1, '唰！', BX + 30, BY - 62, { width: 100, rot: -0.12, dotted: true });
+  // 取消：一小团烟
+  puff(k, u - T2, BX, BY, 45, { size: 7, n: 3, life: 0.4 });
+
+  // 光标：0.2–0.9 秒移到方框上，1.1 和 3.5 秒各按 0.1 秒，4.2–4.9 秒移出
+  const cin = inOut3(seg(u, 0.2, 0.9)), cout = inOut3(seg(u, 4.2, 4.9)), cm = cin * (1 - cout);
+  const press = (u >= T1 - 0.1 && u < T1) || (u >= T2 - 0.1 && u < T2) ? 1 : 0;
+  cursor(k, mix(480, BX + 10, cm), mix(232, BY + 10, cm), press);
+};

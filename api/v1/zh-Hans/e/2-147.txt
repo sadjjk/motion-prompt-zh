@@ -1,0 +1,177 @@
+// Motion Prompt #2-147 · MIT License (c) 2026 sadjjk · https://sadjjk.github.io/motion-prompt-zh/#2-147
+//
+// 粒子玫瑰花束 / Particle rose bouquet
+// 分类: 动态图形 / 特效与转场 / 粒子与光效
+// 动画表现: 几万个点旋着长成一整束红玫瑰，光尘上升、花瓣飘落，点一下飘出爱心。
+// 运动规格:
+//   - 花束：29 朵玫瑰按 1 + 6 + 10 + 12 排成穹顶，每朵 22 片花瓣按黄金角 2.39996 弧度展开；外加花茎、24 片叶子、12 簇满天星、10 张包装纸和缎带，原页面约 100,000 个点，卡片里按部件抽样留约 22,700 个。
+//   - 绽放：0.2–3.0 秒逐点长出，每个点在自己的出生时刻起 0.24 的进度内到位，未到位时绕竖轴转开、往中心收到 0.56 倍、往下沉；5.2–6.2 秒按同样方式收回。
+//   - 相机距离 12.2、俯仰 0.12 弧度，花束每秒转 0.138 弧度；长好后整束以 ±0.65% 的幅度呼吸。
+//   - 光尘绕花束沿竖直方向循环上升、两头淡出；46 片花瓣分前中后三层飘落，花束长到 48% 后开始显出，旋转跟随花束的 0.3 倍。
+//   - 文案 0.7 秒起用 1.5 秒淡入；两句打字从 1.2 秒开始，每字 0.1 秒；4.05 秒光标点花束，飘出 9 个爱心，每个晚 25 ms，飞 1.65 秒。
+//   - 0 秒和 6.4 秒都是空的夜色，花束和文案都已收回，循环首尾一致。
+// 适用场景: 适合情人节、生日、纪念日和感谢类的祝福页、电子贺卡、送花或礼物下单成功页，以及需要浪漫氛围的落地页头图。
+// 标签: rose, bouquet, flowers, particles, bloom, petals, hearts, typewriter, valentine
+// 尺寸: 539x208 px · 周期: 6.4 s
+// 依赖的公共代码: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
+// 动画演示: https://sadjjk.github.io/motion-prompt-zh/?lang=zh-Hans#2-147
+//
+// cells[i](k, w, h, u)：k 为 CanvasRenderingContext2D，调用方已清空并包裹 save/restore；w、h 为尺寸，u 为 [0, cycle) 内的秒数。画面仅由 u 决定。
+// 以下为本效果代码，CELLS、常量和辅助函数位于依赖的公共代码中。
+
+// @element 49
+// 49 粒子玫瑰花束：暗红夜色里，几万个点从下往上旋着长出一整束红玫瑰，外面是米白包装纸和红色缎带蝴蝶结，
+// 绿叶和满天星围一圈，光尘绕着花束上升，花瓣满屏飘落；右边淡入「To my friends」和两句打字文案，
+// 光标点一下花束飘出一把爱心，最后花束旋着收回
+CELLS[48] = (k, w, h, u) => {
+  // 背景：上下偏亮的暗红黑竖向渐变 + 花束后一团暗红光 + 底部一层淡粉光
+  const bg = k.createLinearGradient(0, 0, 0, CH);
+  bg.addColorStop(0, '#0a0408'); bg.addColorStop(0.56, '#050205'); bg.addColorStop(1, '#0a0408');
+  k.fillStyle = bg; k.fillRect(0, 0, CW, CH);
+  const glowAt = (x, y, rx, ry, c, a, stop) => {
+    k.save(); k.translate(x, y); k.scale(rx / ry, 1);
+    const g = k.createRadialGradient(0, 0, 0, 0, 0, ry);
+    g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(stop, `rgba(${c},0)`); g.addColorStop(1, `rgba(${c},0)`);
+    k.fillStyle = g; k.fillRect(-ry, -ry, 2 * ry, 2 * ry); k.restore();
+  };
+  glowAt(ROS_CX + 20, CH * 0.45, CW * 0.48, CH * 0.62, '138,22,46', 0.3, 0.66);
+  glowAt(ROS_CX + 30, CH * 0.94, CW * 0.38, CH * 0.46, '182,56,80', 0.16, 0.64);
+  glowAt(CW * 0.18, CH * 0.22, CW * 0.3, CW * 0.3, '255,214,184', 0.06, 0.44);
+  const rev = seg(u, ROS_GROW[0], ROS_GROW[1]) * (1 - seg(u, ROS_SHRINK[0], ROS_SHRINK[1]));
+  const yaw = 0.3 + ROS_SPIN * u, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(ROS_PITCH), sp = Math.sin(ROS_PITCH);
+  const { pts, petals } = rosBouquet(), Bf = rosBuf(pts.length);
+  const { sx: SX, sy: SY, d: D, ps: PS, a: AL, si: SI, gi: GI, cnt: CNT, ord: ORD } = Bf;
+  let ns = 0, ng = 0, dmin = Infinity, dmax = -Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    const lr = clamp((rev - p.b) / 0.24);
+    if (lr <= 0.005) continue;
+    const e = 1 - Math.pow(1 - lr, 3), ue = 1 - e;
+    let x = p.x, y = p.y, z = p.z, a = e;
+    if (p.amb) {
+      // 光尘：沿竖直方向循环上升并绕一个小圈，两头淡出
+      const ph = (u * (0.11 + 0.13 * p.sp) + p.sp) % 1, an = u * (0.2 + 0.24 * p.sp) + p.sp * TAU;
+      y = -3.1 + ph * 7; x += Math.sin(an) * (0.34 + 0.2 * p.sp); z += Math.cos(an * 0.85) * (0.34 + 0.18 * p.sp);
+      a = Math.sin(ph * Math.PI) * e * (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(u * 2.2 + p.sp * 19)));
+    } else {
+      // 绽放：还没长好的点绕竖轴转开、往中心收、往下沉，长好后回到原位；长好后整束微微呼吸
+      const sw = ue * (1.05 + p.sp * 0.85), cs = Math.cos(sw), sn = Math.sin(sw);
+      x = mix(x, (cs * p.x + sn * p.z) * 0.56, ue); z = mix(z, (-sn * p.x + cs * p.z) * 0.56, ue); y -= ue * (0.68 + p.sp * 0.45);
+      const br = 1 + Math.sin(u * 0.88 + p.sp * TAU + y * 0.42) * 0.0065; x *= br; y *= br; z *= br;
+    }
+    // 投影（同 rosProj，展开写，免得每个点每帧新建数组）
+    const x1 = x * cy + z * sy, z1 = -x * sy + z * cy, y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+    const dist = Math.max(2, ROS_CAM - z2), f = ROS_F / dist;
+    SX[i] = ROS_CX + x1 * f; SY[i] = ROS_CY - (y2 + 0.12) * f; D[i] = dist; PS[i] = clamp(12.6 / dist, 0.58, 1.85); AL[i] = a;
+    if (!p.amb) { SI[ns++] = i; if (dist < dmin) dmin = dist; if (dist > dmax) dmax = dist; }
+    if (p.amb || p.g >= 0.04) GI[ng++] = i;
+  }
+  // 实体点：从远到近画。按距离分 ROS_DEPTH_BINS 档计数排序（档宽远小于一个点的大小，看不出和逐点排序的差别），
+  // 比每帧对两万个对象做比较排序快得多
+  const nb = ROS_DEPTH_BINS, span = Math.max(1e-6, dmax - dmin);
+  CNT.fill(0);
+  for (let j = 0; j < ns; j++) CNT[Math.min(nb - 1, ((dmax - D[SI[j]]) / span * nb) | 0)]++;
+  for (let b = 1; b < nb; b++) CNT[b] += CNT[b - 1];
+  for (let j = ns - 1; j >= 0; j--) { const i = SI[j]; ORD[--CNT[Math.min(nb - 1, ((dmax - D[i]) / span * nb) | 0)]] = i; }
+  // 颜色乘远近明暗和轻微闪光，中心实、边缘软的「丝绒」点用小方块近似；
+  // 颜色量化到 4 级一档并缓存成字符串，相邻同色的点不再重复设置 fillStyle
+  let lastKey = -1, lastA = -1;
+  for (let j = 0; j < ns; j++) {
+    const i = ORD[j], p = pts[i], d = D[i];
+    const ds = clamp(1.13 - (d - 10.6) * 0.044, 0.64, 1.1), tw = 0.94 + 0.09 * Math.sin(u * (0.9 + p.sp * 0.7) + SX[i] * 0.05 + p.sp * 12);
+    // 原页面点多且互相叠，暗部会叠深；卡片里点少，整体再压暗一点（0.82）接近原页面的深红
+    const m = ds * tw * 0.82, s = Math.max(0.9, p.s * 1.38 * PS[i] * ROS_PX);
+    const r = Math.min(255, p.c[0] * m) >> 2, g = Math.min(255, p.c[1] * m) >> 2, bl = Math.min(255, p.c[2] * m) >> 2;
+    const key = (r << 12) | (g << 6) | bl;
+    if (key !== lastKey) { k.fillStyle = rosRgb(key, r, g, bl); lastKey = key; }
+    if (AL[i] !== lastA) { k.globalAlpha = AL[i]; lastA = AL[i]; }
+    k.fillRect(SX[i] - s / 2, SY[i] - s / 2, s, s);
+  }
+  // 发光点（亮边、满天星、缎面高光、光尘）：叠加混合的柔光贴图
+  k.globalCompositeOperation = 'lighter';
+  for (let j = 0; j < ng; j++) {
+    const i = GI[j], p = pts[i];
+    const g = p.amb ? 0 : p.g, tw = p.amb ? 0.85 + 0.35 * Math.sin(u * 2.8 + p.sp * 24) : 0.94 + 0.09 * Math.sin(u * (0.9 + p.sp * 0.7) + p.sp * 12);
+    const s = Math.max(1.4, p.s * PS[i] * (p.amb ? 2.55 : 2.05 + g * 1.15) * ROS_PX);
+    k.globalAlpha = clamp(AL[i] * (p.amb ? 0.74 : (0.11 + g * 0.24) * ROS_GLOW));
+    const gm = tw * (p.amb ? 1.16 : 1.06);
+    k.drawImage(rosGlow(Math.min(255, p.c[0] * gm), Math.min(255, p.c[1] * gm), Math.min(255, p.c[2] * gm)), SX[i] - s / 2, SY[i] - s / 2, s, s);
+  }
+  k.globalCompositeOperation = 'source-over'; k.globalAlpha = 1;
+  // 飘落花瓣：花束长到一半后渐显（原页面 petalFade）；跟花束一起转，但只转 0.3 倍，像隔着一段距离
+  const pf0 = clamp((rev - 0.48) / 0.48), pf = pf0 * pf0 * (3 - 2 * pf0);
+  if (pf > 0.005) {
+    const py = yaw * 0.3, pcy = Math.cos(py), psy = Math.sin(py), pp = ROS_PITCH * 0.45, pcp = Math.cos(pp), psp = Math.sin(pp);
+    petals.forEach((q, i) => {
+      const span = 11.2, fall = ((u * q.speed + q.ph * span) % span + span) % span;
+      const x = q.x + Math.sin(u * (0.48 + q.speed * 0.45) + q.ph * TAU) * (0.85 + ((q.ph * 3.7) % 1) * 0.55) + Math.sin(u * 0.22 + q.ph * 5) * 0.42;
+      const z = q.z + Math.cos(u * (0.38 + q.speed * 0.35) + q.ph * 4.7) * 0.55;
+      const pr = rosProj(x, 5.8 - fall, z, pcy, psy, pcp, psp, CW / 2);
+      const near = clamp((8.2 - pr[2]) / 3.8), life = clamp(fall / 1.4) * clamp((span - fall) / 1.8);
+      const a = life * (0.82 - near * 0.22) * pf;
+      if (a < 0.01 || pr[1] < -12 || pr[1] > CH + 12) return;
+      const s = (14 + ((q.ph * 7.31) % 1) * 14) * clamp(12.2 / pr[2], 0.45, 2.25) * 0.3;
+      const tumble = 0.28 + 0.72 * Math.abs(Math.sin(u * (0.68 + q.speed * 0.9) + q.ph * 11));
+      k.save(); k.translate(pr[0], pr[1]); k.rotate(u * (0.55 + q.speed * 1.15) + q.ph * 31); k.scale(Math.max(tumble, 0.22), 1);
+      k.globalAlpha = a * (0.78 + 0.3 * tumble); k.drawImage(rosPetal(Math.floor(((q.ph * 13.7) % 1) * 3)), -s / 2, -s / 2, s, s); k.restore();
+    });
+    k.globalAlpha = 1;
+  }
+  // 四周压暗（原页面的暗角），再铺一层很淡的颗粒点
+  const vg = k.createRadialGradient(CW * 0.52, CH * 0.48, 0, CW * 0.52, CH * 0.48, Math.hypot(CW, CH) * 0.52);
+  vg.addColorStop(0.44, 'rgba(4,2,4,0)'); vg.addColorStop(0.77, 'rgba(4,2,4,0.22)'); vg.addColorStop(1, 'rgba(3,1,3,0.6)');
+  k.fillStyle = vg; k.fillRect(0, 0, CW, CH);
+  // 颗粒点固定不动，第一次画进一张离屏图（按当前缩放倍数画，详情页放大后也清楚），之后每帧只贴一次
+  const tm = k.getTransform && k.getTransform(), gs = Math.max(1, Math.min(4, Math.round(tm ? Math.hypot(tm.a, tm.b) : 1))), GR = rosGrain(gs);
+  k.drawImage(GR, 0, 0, CW, CH);
+  // 右侧文案：小字眉标 + 渐变斜体标题 + 两句逐字打出的祝福；花束收回时一起淡出
+  const ca = out3(seg(u, ROS_COPY, ROS_COPY + 1.5)) * (1 - inOut3(seg(u, ROS_SHRINK[0], ROS_SHRINK[0] + 0.8)));
+  if (ca > 0.005) {
+    const TX = 392, rise = 8 * (1 - out3(seg(u, ROS_COPY, ROS_COPY + 1.5)));
+    k.save(); k.globalAlpha = ca; k.textAlign = 'center'; k.textBaseline = 'alphabetic';
+    k.font = `500 7.5px ${SANS}`; if ('letterSpacing' in k) k.letterSpacing = '2.4px';
+    k.fillStyle = 'rgba(255,214,222,0.84)'; k.fillText('A BOUQUET WRITTEN IN CODE', TX, 66 + rise);
+    const ew = k.measureText('A BOUQUET WRITTEN IN CODE').width / 2 + 8;
+    for (const sd of [-1, 1]) {
+      const lg = k.createLinearGradient(TX + sd * ew, 0, TX + sd * (ew + 18), 0);
+      lg.addColorStop(0, 'rgba(255,214,222,0.6)'); lg.addColorStop(1, 'rgba(255,214,222,0)');
+      k.fillStyle = lg; k.fillRect(Math.min(TX + sd * ew, TX + sd * (ew + 18)), 63 + rise, 18, 0.8);
+    }
+    if ('letterSpacing' in k) k.letterSpacing = '1px';
+    const tg = k.createLinearGradient(TX - 80, 0, TX + 80, 0);
+    [[0.06, '#fffcf7'], [0.46, '#ffd7df'], [0.76, '#ffa2b6'], [0.96, '#fff8f2']].forEach(([s, c]) => tg.addColorStop(s, c));
+    k.shadowColor = 'rgba(0,0,0,0.8)'; k.shadowBlur = 12; k.shadowOffsetY = 3;
+    k.font = `italic 400 30px Baskerville, Didot, Georgia, 'Songti SC', serif`; k.fillStyle = tg; k.fillText('To my friends', TX, 100 + rise);
+    k.shadowBlur = 8; k.shadowOffsetY = 1;
+    // 打字：第一句打完紧接第二句；光标竖线跟在正在打的那句后面，打完后闪两下消失
+    k.font = `400 10.5px ${SANS}`; if ('letterSpacing' in k) k.letterSpacing = '1.6px';
+    const n = Math.floor(Math.max(0, u - ROS_TYPE) / ROS_CHAR), L1 = ROS_LINES[0].length, L2 = ROS_LINES[1].length;
+    const s1 = ROS_LINES[0].slice(0, Math.min(n, L1)), s2 = n > L1 ? ROS_LINES[1].slice(0, Math.min(n - L1 - 1, L2)) : '';
+    k.fillStyle = 'rgba(255,244,246,0.8)';
+    k.fillText(s1, TX, 126 + rise); if (s2) k.fillText(s2, TX, 144 + rise);
+    const done = ROS_TYPE + (L1 + 1 + L2) * ROS_CHAR, blink = u < done ? (u * 2) % 1 < 0.5 : u < done + 1.6 && (u * 2.5) % 1 < 0.5;
+    if (u > ROS_TYPE && blink) {
+      const onTwo = n > L1, cur = onTwo ? s2 : s1, wcur = k.measureText(cur).width;
+      k.shadowBlur = 0; k.fillStyle = '#ff94a8'; k.fillRect(TX + wcur / 2 + 3, (onTwo ? 144 : 126) + rise - 9, 1.3, 10.5);
+    }
+    k.restore();
+  }
+  // 光标点花束，飘出 9 个爱心（7–10 个之间取 9）：往上扇形散开、放大、旋转着淡出
+  const HX = ROS_CX + 8, HY = 78;
+  for (let i = 0; i < 9; i++) {
+    const t = (u - ROS_TAP - i * 0.025) / 1.65;
+    if (t <= 0 || t >= 1) continue;
+    const e = 1 - Math.pow(1 - t, 2.6), an = -Math.PI / 2 + (hash(i + 89000) - 0.5) * Math.PI * 1.15, d = (58 + 92 * hash(i + 89500)) * 0.55;
+    const x = HX + Math.cos(an) * d * e, y = HY + (Math.sin(an) * d - 16) * e, sz = (12 + 15 * hash(i + 90000)) * 0.6;
+    const white = hash(i + 90500) < 0.32, col = white ? '#fff2f5' : '#ff94a8';
+    k.save(); k.translate(x, y); k.rotate((hash(i + 91000) - 0.5) * (60 * Math.PI / 180) * e); k.scale(0.3 + 0.92 * e, 0.3 + 0.92 * e);
+    k.globalAlpha = Math.min(1, t / 0.16) * (1 - t); k.shadowColor = col; k.shadowBlur = 8;
+    txt(k, ROS_HEARTS[Math.floor(hash(i + 91500) * 4)], 0, 0, `${sz}px ${SANS}`, col, 'center', 'middle');
+    k.restore();
+  }
+  if (u > 3.45 && u < 4.95) {
+    const [cx1, cy1] = path([[3.5, 560, 240], [3.95, HX + 2, HY + 4], [4.25, HX + 2, HY + 4], [4.9, 560, 240]], u);
+    ripple(k, HX + 2, HY + 4, (u - ROS_TAP) / 0.5, '255,170,190');
+    cursor(k, cx1, cy1, clamp(1 - Math.abs(u - ROS_TAP) / 0.1));
+  }
+};

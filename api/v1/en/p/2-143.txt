@@ -1,0 +1,17 @@
+Please use "Nebula-burst Christmas tree" (星雲に弾けるクリスマスツリー), filed under "Effects & transitions / Particles & light".
+Motion Prompt #2-143
+
+What it is: A Christmas tree made of green particles bursts while it spins; the particles swirl out into a wide nebula, drift for a moment, then fly back and rebuild the tree
+What the sample shows: A spinning particle tree bursts into a swirling nebula, drifts, then rebuilds itself.
+Spec:
+- The tree has 620 body particles, 150 strand lights and 18 baubles; body heights follow rnd^0.78 so most sit low, with a ripple of 1 + 0.12 sin(11πt) on the cone radius.
+- The tree turns once per cycle; body particles twinkle 0.72 + 0.36 sin(…) 3 times a cycle and the strand light chases 5 times a cycle.
+- From 1.5 to 2.7 s every particle flies to a point on a shell 3.4–12 units out, stretched 1.55× sideways and squashed to 0.6× in height, with a flash at the start.
+- While flying the tree turns an extra ef × (1 − ef) × 2.4 rad, 0.6 rad at the halfway point, so the particles swirl.
+- In the nebula 28 four-point sparks twinkle between 1.55 and 3.6 s, the baubles grow to 1.42×, the star fades and the base glow shrinks to 8%.
+- From 3.9 to 5.3 s the particles fly back and the tree is whole again; 6.4 s matches 0 s.
+When to use it: Use it for holiday campaign pages, Christmas cards or event countdowns, where the celebration should burst open.
+
+Reference implementation (Canvas 2D, a function whose picture depends only on the time): https://sadjjk.github.io/motion-prompt-zh/api/v1/en/e/2-143.txt
+Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
+Keep the shapes, timing and easing values of the reference implementation as they are, and change only the text, colours and assets to fit what I am making.

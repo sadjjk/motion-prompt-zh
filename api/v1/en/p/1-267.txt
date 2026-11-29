@@ -1,0 +1,17 @@
+Please use "Smear toggle" (スミア・トグル), filed under "Feedback / Anime effects".
+Motion Prompt #1-267
+
+What it is: An anime-style switch where the knob accelerates to the far end, smears into a teardrop on the way, hits the end, squashes and springs back. An impact star and a splash go up at the end, the sound effect “啪！” (slap) pops up and the track floods with colour
+What the sample shows: On white paper, a cursor presses the switch and the knob streaks to the right end as a teardrop, hits it, squashes and springs back. A star and a splash go up at the end with “啪！”, and the track fills with purple. A second press sends the knob back left with a small puff of smoke.
+Spec:
+- The track is 132 × 64 px with a 3.2 px border and a lavender shadow offset 6 px right and 7 px down. The knob is 48 px across.
+- At 1.1 s the knob accelerates over 0.22 s to the right end, stretching into a teardrop whose tail grows to 52 px at the fastest point.
+- At 1.32 s it hits the end and squashes to 0.62 of its width, then springs back (stiffness 420, damping 14). A 46 px impact star with 11 points opens behind the end for 0.32 s.
+- At impact a splash crown up to 34 px tall rises from the top edge with 7 drops, 7 speed lines shoot back, 5 shards fly and “啪！” lands 96 px wide.
+- The purple fill follows the knob, and a white band of light sweeps back across the track over 0.5 s.
+- At 3.6 s the knob slides back left over 0.22 s, squashes to 0.75 and leaves a small puff of smoke.
+When to use it: Use it for on/off settings such as notifications, dark mode or autosave where flipping the switch should feel big, especially in game settings or playful apps.
+
+Reference implementation (Canvas 2D, a function whose picture depends only on the time): https://sadjjk.github.io/motion-prompt-zh/api/v1/en/e/1-267.txt
+Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/sakuga.js
+Keep the shapes, timing and easing values of the reference implementation as they are, and change only the text, colours and assets to fit what I am making.

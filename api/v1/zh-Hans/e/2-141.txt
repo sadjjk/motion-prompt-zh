@@ -1,0 +1,85 @@
+// Motion Prompt #2-141 · MIT License (c) 2026 sadjjk · https://github.com/Luna1188/Merry-Chrismas-trees.
+//
+// 许愿光尾圣诞树 / Wish-trail Christmas tree
+// 分类: 动态图形 / 特效与转场 / 粒子与光效
+// 动画表现: 夜空左下的输入框里逐字打出心愿，按下发送。一颗光点拖着金色光尾划出弧线，飞向右边圣诞树的树顶。落到树顶时星星猛地一亮，红金两色的爱心烟花散开，边落边消失。
+// 运动规格:
+//   - 输入框 178 × 32 px；心愿在 0.5–1.7 秒逐字打出，发送按钮在 1.85–2.05 秒按下，缩到 0.82 倍再弹回。
+//   - 2.0–2.3 秒文字淡出，2.0–3.4 秒光点沿二次贝塞尔曲线从按钮飞到星星；控制点在画面上沿之上，所以弧线向上鼓起。
+//   - 光尾是光点之前 24 个时刻的位置，每个间隔 0.028 秒；越早的位置越小越暗。
+//   - 3.4 秒星星放大到 1.9 倍并变亮，大致按 e^(−2.2t) 回落；3.4–3.9 秒整棵树的亮度从 80% 升到 100%。
+//   - 爱心烟花是 2 圈点，外圈 40 个红点、内圈 26 个金点，排在心形曲线 x = 16 sin³t，y = −(13 cos t − 5 cos 2t − 2 cos 3t − cos 4t) 上；1 秒内分别扩到 2.3 倍和 1.3 倍，内圈晚 0.12 秒，同时下沉 14·t² px，到 5.0 秒淡完。
+// 适用场景: 适合圣诞、情人节的许愿或留言墙，活动页提交评论，礼品卡发送祝福等，想让发出去的话看得见地送到的地方。
+// 标签: christmas, wish, light-trail, fireworks, heart, submit-feedback
+// 尺寸: 539x208 px · 周期: 6.4 s
+// 依赖的公共代码: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
+// 动画演示: https://sadjjk.github.io/motion-prompt-zh/?lang=zh-Hans#2-141
+//
+// cells[i](k, w, h, u)：k 为 CanvasRenderingContext2D，调用方已清空并包裹 save/restore；w、h 为尺寸，u 为 [0, cycle) 内的秒数。画面仅由 u 决定。
+// 以下为本效果代码，CELLS、常量和辅助函数位于依赖的公共代码中。
+
+// @element 43
+// 43 许愿光尾圣诞树：左下输入框里打出心愿、点发送，一颗光点拖着金色光尾沿弧线飞上树顶，星星一亮，炸开红金两层爱心烟花
+CELLS[42] = (k, w, h, u) => {
+  xmasSky(k);
+  const F = fadeIn(u), a = XMAS_TURN * u / CYC;
+  const TX = 392, TB = 190, TH = 148, TOP = TB - TH - 6;
+  xmasSnow(k, u, 40, 1);
+  // 光点 3.4 秒到达树顶；到达后星星和树一起变亮，复位段回到平时亮度
+  const hit = seg(u, 3.4, 3.9) * F, flare = u >= 3.4 ? Math.exp(-2.2 * (u - 3.4)) * F : 0;
+  xmasGlow(k, TX, 192, 110, 0.25 + 0.15 * hit);
+  xmasTree(k, TX, TB, TH, 58, a, () => 1, 0.8 + 0.2 * hit);
+  xmasStar(k, TX, TOP, 7 * (1 + 0.9 * flare), 0.55 + 0.45 * Math.max(hit, flare));
+  // 输入框：(28, 150) 起，宽 178、高 32；右端是发送按钮
+  const BX = 28, BY = 150, BW = 178, BH = 32, SX = BX + BW - 16, SY = BY + BH / 2;
+  k.fillStyle = 'rgba(255,255,255,0.06)'; rr(k, BX, BY, BW, BH, 16); k.fill();
+  k.strokeStyle = 'rgba(255,210,120,0.45)'; k.lineWidth = 1; k.stroke();
+  // 心愿 0.5–1.7 秒逐字打出，2.0 秒后变成光点飞走（字淡出）
+  const WISH = '愿明年一切顺利', n = Math.floor(WISH.length * seg(u, 0.5, 1.7));
+  const wa = 1 - seg(u, 2.0, 2.3), ph = u < 0.5 ? 1 : resetK(u);
+  const f13 = `400 13px ${SANS}`;
+  if (ph > 0) txt(k, '许个愿吧…', BX + 16, SY, f13, `rgba(230,236,250,${0.4 * ph})`, 'left', 'middle');
+  if (u >= 0.5 && n > 0 && wa > 0) txt(k, WISH.slice(0, n), BX + 16, SY, f13, `rgba(255,246,228,${wa})`, 'left', 'middle');
+  // 发送按钮：1.9 秒按下缩到 0.82 再弹回
+  const pr = Math.sin(Math.PI * seg(u, 1.85, 2.05));
+  k.save(); k.translate(SX, SY); k.scale(1 - 0.18 * pr, 1 - 0.18 * pr);
+  k.fillStyle = `rgba(255,196,80,${0.75 + 0.25 * pr})`; k.beginPath(); k.arc(0, 0, 11, 0, TAU); k.fill();
+  k.strokeStyle = '#0E1A30'; k.lineWidth = 1.8; k.lineCap = 'round'; k.lineJoin = 'round';
+  k.beginPath(); k.moveTo(0, 5); k.lineTo(0, -5); k.moveTo(-4, -1); k.lineTo(0, -5); k.lineTo(4, -1); k.stroke();
+  k.restore();
+  // 光点：2.0–3.4 秒沿二次贝塞尔 (SX, SY) → 控制点 (250, -10) → 星星；光尾取此前 24 个时刻的位置
+  const at = t => {
+    const q = inOut3(seg(t, 2.0, 3.4)), m = 1 - q;
+    return [m * m * SX + 2 * m * q * 250 + q * q * TX, m * m * SY + 2 * m * q * -10 + q * q * TOP];
+  };
+  if (u > 2.0 && u < 3.55) {
+    k.save(); k.globalCompositeOperation = 'lighter';
+    for (let j = 23; j >= 0; j--) {
+      const t = u - j * 0.028;
+      if (t < 2.0 || t > 3.4) continue;
+      const [x, y] = at(t), e = 1 - j / 24;
+      xmasGlow(k, x, y, 3 + 9 * e, 0.85 * e * e);
+    }
+    const [x, y] = at(Math.min(u, 3.4));
+    xmasGlow(k, x, y, 16, 1 - seg(u, 3.4, 3.55));
+    k.restore();
+  }
+  // 爱心烟花：3.4 秒在星星下方炸开，两圈点沿心形曲线 x = 16 sin³t，y = −(13 cos t − 5 cos 2t − 2 cos 3t − cos 4t) 扩开，
+  // 1 秒扩到 2.3 倍，同时下坠 14·t² px，3.4–5.0 秒淡出
+  const ft = u - 3.4;
+  if (ft > 0 && ft < 1.6) {
+    const HX = TX, HY = TOP + 34;
+    k.save(); k.globalCompositeOperation = 'lighter';
+    // 外圈红色、内圈金色
+    [[40, 2.3, 0, 'red'], [26, 1.3, 0.12, 'gold']].forEach(([N, S, dl, col]) => {
+      const t2 = ft - dl;
+      if (t2 <= 0) return;
+      const e = out3(clamp(t2 / 1.0)) * S, fa = 1 - clamp(t2 / (1.6 - dl));
+      for (let i = 0; i < N; i++) {
+        const t = i / N * TAU, sx = 16 * Math.sin(t) ** 3, sy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+        xmasGlow(k, HX + sx * e, HY + sy * e + 14 * t2 * t2, 4.5, fa, col);
+      }
+    });
+    k.restore();
+  }
+};

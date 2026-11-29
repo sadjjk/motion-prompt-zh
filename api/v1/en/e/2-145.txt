@@ -1,0 +1,150 @@
+// Motion Prompt #2-145 · MIT License (c) 2026 sadjjk · https://www.xiaohongshu.com/explore/6b0855560000000026011dc1
+//
+// Starlight birthday cake / 星の光が集まるバースデーケーキ
+// Category: Motion graphics / Effects & transitions / Particles & light
+// What happens: Starlight swirls into a three-tier birthday cake, the candles light one by one, blowing them out sets off heart fireworks, and the cake scatters back into stars.
+// Motion spec:
+//   - Gathering runs from 0.15 to 2.6 s: each point's progress is p = (overall progress × 1.7 − delay) / 0.7, eased as 1 − (1 − p)³; delay = min(1, height / 4.2) × 0.7 + random × 0.3, so lower points arrive first.
+//   - A point still on its way gets an extra turn about the vertical axis of (1 − e) × (2.4 + 2.2 × random) rad; points start on a ring of radius 3.6–11.1, so they swirl in.
+//   - The tiers have radii 2.25 / 1.62 / 1.02 and heights 1.15 / 1.0 / 0.9; there are 14 rosettes on the bottom tier and 10 on the middle, a pearl swag in 8 drooping loops on the middle tier, and 1 tall candle with 5 short ones.
+//   - From 2.45 s one candle lights every 0.14 s; the text fades in over 2.75–3.25 s; the cursor presses the blow-out button at 3.65 s, a gust blows for 0.9 s from 3.75 s, and each candle goes out a further 0.18–0.48 s later and smokes.
+//   - Between 3.95 and 5.0 s 5 fireworks burst in turn: 2 spheres, 1 ring and 2 hearts; each has 48 particles with short trails and a little fall and fades within 1.3 s; hearts follow 16 sin³t, 13 cos t − 5 cos 2t − 2 cos 3t − cos 4t.
+//   - The text fades out over 5.1–5.6 s and the cake scatters back into stars over 5.2–6.3 s; the cake sways ±0.45 rad once per cycle, and 6.4 s matches 0 s.
+// When to use it: Use it for birthday e-card pages, greeting mini-sites or birthday pop-ups that want a short ceremony from build-up to fireworks.
+// Tags: birthday, cake, particles, candles, fireworks, heart, gather
+// Size: 539x208 px · Cycle: 6.4 s
+// Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
+// Live demo: https://sadjjk.github.io/motion-prompt-zh/?lang=en#2-145
+//
+// cells[i](k, w, h, u): k = CanvasRenderingContext2D (already cleared and wrapped in save/restore by the caller), w,h = size, u = seconds in [0, cycle). The picture depends only on u.
+// The code of this effect starts here. CELLS, constants and helpers live in the shared code it depends on.
+
+// @element 47
+// 47 星光聚成蛋糕：四周散开的星点旋着飞进来，低处先到，聚成一座粉金三层蛋糕；蜡烛依次点亮，浮出「生日快乐」；
+// 光标点「吹灭蜡烛」，火焰被风吹斜后熄灭冒烟，天上接连炸开球形、环形和爱心烟花；最后蛋糕散回星点
+CELLS[46] = (k, w, h, u) => {
+  const bg = k.createLinearGradient(0, 0, 0, CH);
+  bg.addColorStop(0, '#0B0716'); bg.addColorStop(1, '#1C1026');
+  k.fillStyle = bg; k.fillRect(0, 0, CW, CH);
+  // 聚拢进度：0.15–2.6 秒聚成蛋糕，5.2–6.3 秒散回去；0 秒和 6.4 秒都是散开的星点
+  const prog = inOut3(seg(u, CAKE_GATHER[0], CAKE_GATHER[1])) * (1 - inOut3(seg(u, CAKE_SCATTER[0], CAKE_SCATTER[1])));
+  // 背景星与上升的光尘（光尘随蛋糕成形变亮，原作 uReveal）
+  for (let i = 0; i < 40; i++) {
+    const tw = 0.5 + 0.5 * Math.sin(TAU * (1 + (i % 3)) * u / CYC + hash(i + 71000) * TAU);
+    k.fillStyle = `rgba(235,225,255,${0.08 + 0.28 * tw * hash(i + 71500)})`;
+    k.fillRect(hash(i + 72000) * CW, hash(i + 72500) * CH * 0.8, 1.2, 1.2);
+  }
+  k.save(); k.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 26; i++) {
+    const life = (hash(i + 73000) + (1 + (i % 2)) * u / CYC) % 1;
+    const x = hash(i + 73500) * CW + 8 * Math.sin(TAU * u / CYC + hash(i + 74000) * TAU), y = CH - life * CH * 0.9;
+    k.fillStyle = i % 2 ? 'rgba(255,204,115,1)' : 'rgba(255,140,178,1)';
+    k.globalAlpha = 0.55 * Math.sin(life * Math.PI) * (0.3 + 0.7 * prog);
+    k.fillRect(x, y, 1.4, 1.4);
+  }
+  k.globalAlpha = 1;
+  k.globalCompositeOperation = 'source-over';
+  // 蛋糕左右轻轻摆 ±0.45 rad，视线向下 0.3 rad，近大远小
+  const yaw = 0.45 * Math.sin(TAU * u / CYC), cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const PC = Math.cos(CAKE_PITCH), PS = Math.sin(CAKE_PITCH);
+  const proj = (x, y, z) => {
+    const X = x * cy + z * sy, Z = -x * sy + z * cy;
+    const zz = y * PS + Z * PC, s = CAKE_D / (CAKE_D - zz);
+    return [CAKE_CX + X * CAKE_S * s, CAKE_BY - (y * PC - Z * PS) * CAKE_S * s, Z, s];
+  };
+  // 每根蜡烛的点亮程度：2.45 秒起每隔 0.14 秒点亮一根；3.75 秒吹灭，各自再晚 0.18–0.48 秒熄灭（原作 0.18 + 0.3·rnd）
+  const outAt = i => CAKE_BLOW + 0.18 + 0.3 * hash(i + 75000);
+  const lit = CAKE_CANDLES.map((c, i) => clamp((u - CAKE_LIGHT - i * CAKE_LIGHT_GAP) / 0.25) * (1 - clamp((u - outAt(i)) / 0.25)));
+  const light = lit.reduce((a, b) => a + b, 0) / lit.length;
+  // 托盘下的暖光，随蜡烛点亮变亮
+  const [gx, gy] = proj(0, 0, 0);
+  xmasGlow(k, gx, gy, 120, (0.12 + 0.16 * light) * prog, 'gold');
+  // 蛋糕点：原作的聚拢公式 p = (进度·1.7 − 延迟) / 0.7，e = 1 − (1 − p)³；没到位时绕竖轴多转 (1 − e)·(2.4 + 2.2·rnd) rad
+  for (const p of cakePoints()) {
+    const pp = clamp((prog * 1.7 - p.d) / 0.7), e = 1 - Math.pow(1 - pp, 3);
+    const ang = (1 - e) * (2.4 + p.w * 2.2), ca = Math.cos(ang), sa = Math.sin(ang);
+    const sx = ca * p.s[0] - sa * p.s[2], sz = sa * p.s[0] + ca * p.s[2];
+    const [X, Y, Z, s] = proj(mix(sx, p.p[0], e), mix(p.s[1], p.p[1], e), mix(sz, p.p[2], e));
+    if (X < -4 || X > CW + 4 || Y < -4 || Y > CH + 4) continue;
+    // 散开时像星星一样闪；聚成蛋糕后背面的点暗一些，显出前后
+    const tw = 0.7 + 0.3 * Math.sin(TAU * 2 * u / CYC + p.w * 40);
+    const depth = 0.5 + 0.5 * clamp((Z + 2.3) / 4.6);
+    k.globalAlpha = Math.min(1, mix(0.5 * tw, 0.9 * mix(1, depth, e), e));
+    const d = (1.1 + 0.5 * p.sz) * s;
+    k.fillStyle = p.c; k.fillRect(X - d / 2, Y - d / 2, d, d);
+  }
+  k.globalAlpha = 1;
+  // 火焰、烛光和烟花用叠加混合，越叠越亮
+  k.globalCompositeOperation = 'lighter';
+  // 火焰：泪滴形，高度按原作 0.52·大小·(0.86 + 0.14·sin) 抖动；吹灭时被风吹斜（原作风力 sin(min(1, 1.4k)·π)·0.5）
+  const wk = seg(u, CAKE_BLOW, CAKE_BLOW + 0.9), wind = Math.sin(Math.min(1, wk * 1.4) * Math.PI) * 0.5 * (wk > 0 && wk < 1 ? 1 : 0);
+  CAKE_CANDLES.forEach(([x, z, hgt, , big], i) => {
+    const [X, Y, , s] = proj(x, CAKE_TOP + hgt, z), L = lit[i];
+    if (L > 0) {
+      const H = 0.52 * big * (0.86 + 0.14 * Math.sin(TAU * 9 * u / CYC + i * 2.1)) * mix(0.25, 1, L) * CAKE_S * s * 0.5;
+      const tx = X + wind * H * 1.4;
+      xmasGlow(k, X, Y - H * 0.5, H * 2.4, 0.55 * L, 'gold');
+      const fg = k.createLinearGradient(0, Y, 0, Y - H);
+      fg.addColorStop(0, `rgba(90,130,255,${0.7 * L})`); fg.addColorStop(0.18, `rgba(255,150,50,${L})`);
+      fg.addColorStop(0.55, `rgba(255,236,180,${L})`); fg.addColorStop(1, `rgba(255,120,40,${0.6 * L})`);
+      k.fillStyle = fg; k.beginPath(); k.moveTo(tx, Y - H);
+      k.quadraticCurveTo(X + H * 0.34, Y - H * 0.25, X, Y); k.quadraticCurveTo(X - H * 0.34, Y - H * 0.25, tx, Y - H);
+      k.fill();
+    }
+    // 熄灭后冒一缕烟：6 颗灰点在 1.4 秒里边飘边升边淡
+    const dt = u - outAt(i) - 0.1;
+    if (dt > 0 && dt < 1.4) {
+      for (let j = 0; j < 6; j++) {
+        const q = dt - j * 0.08; if (q <= 0) continue;
+        k.fillStyle = `rgba(205,200,215,${0.32 * (1 - dt / 1.4)})`;
+        k.beginPath(); k.arc(X + 4 * Math.sin(q * 5 + i) + wind * 6, Y - 3 - q * 22, 1 + q * 1.6, 0, TAU); k.fill();
+      }
+    }
+  });
+  // 烟花：爆开瞬间一团闪光，粒子拖一小段尾巴，1.3 秒淡完
+  for (const f of CAKE_FW) {
+    const dt = u - f[0];
+    if (dt <= 0 || dt >= CAKE_FW_LIFE) continue;
+    if (dt < 0.25) xmasGlow(k, f[2], f[3], 28, 0.7 * (1 - dt / 0.25), 'gold');
+    const a = Math.pow(1 - dt / CAKE_FW_LIFE, 1.5);
+    k.lineWidth = 1.4; k.lineCap = 'round';
+    for (let i = 0; i < CAKE_FW_N; i++) {
+      const [x1, y1] = cakeFwPos(f, i, dt), [x0, y0] = cakeFwPos(f, i, Math.max(0, dt - 0.07));
+      k.strokeStyle = i % 2 ? f[5] : f[6]; k.globalAlpha = a;
+      k.beginPath(); k.moveTo(x0, y0); k.lineTo(x1, y1); k.stroke();
+    }
+    k.globalAlpha = 1;
+  }
+  k.restore();
+  // 文字：2.75–3.25 秒浮出「生日快乐」与提示；吹灭后提示换成祝福；5.1–5.6 秒淡出
+  const T = inOut3(seg(u, 2.75, 3.25)) * (1 - inOut3(seg(u, 5.1, 5.6)));
+  if (T > 0) {
+    const TX = 405, rise = 6 * (1 - T);
+    k.save(); k.globalAlpha = T; k.textAlign = 'center';
+    const tg = k.createLinearGradient(TX - 60, 0, TX + 60, 0);
+    tg.addColorStop(0, '#ffd36b'); tg.addColorStop(0.5, '#fff1d6'); tg.addColorStop(1, '#ff8fb8');
+    k.shadowColor = 'rgba(255,170,190,0.7)'; k.shadowBlur = 14;
+    k.font = `600 32px ${SANS}`; k.fillStyle = tg; k.fillText('生日快乐', TX, 96 + rise);
+    k.shadowBlur = 0;
+    txt(k, 'Happy Birthday', TX, 114 + rise, `italic 11px Georgia, serif`, 'rgba(255,225,235,0.75)', 'center');
+    const sw = clamp((u - CAKE_BLOW) / 0.25);
+    k.globalAlpha = T * (1 - sw); txt(k, '许个愿，再吹灭蜡烛', TX, 138 + rise, `13px ${SANS}`, 'rgba(255,240,230,0.9)', 'center');
+    k.globalAlpha = T * sw; txt(k, '愿望已启程 · 愿你岁岁欢喜', TX, 138 + rise, `13px ${SANS}`, 'rgba(255,240,230,0.9)', 'center');
+    // 「吹灭蜡烛」按钮：点完 0.1 秒后淡掉
+    const BA = T * (1 - inOut3(seg(u, CAKE_BLOW + 0.1, CAKE_BLOW + 0.4)));
+    if (BA > 0) {
+      const press = clamp(1 - Math.abs(u - (CAKE_BLOW - 0.1)) / 0.1), bs = 1 - 0.06 * press;
+      k.globalAlpha = BA; k.translate(TX, 166 + rise); k.scale(bs, bs);
+      rr(k, -44, -13, 88, 26, 13); k.fillStyle = 'rgba(255,120,160,0.22)'; k.fill();
+      k.strokeStyle = 'rgba(255,190,210,0.8)'; k.lineWidth = 1; k.stroke();
+      txt(k, '吹灭蜡烛', 0, 0, `500 12px ${SANS}`, '#fff3f6', 'center', 'middle');
+    }
+    k.restore();
+  }
+  // 光标：3.0 秒从右下进来，3.65 秒按下按钮，之后移出画面
+  if (u > 2.9 && u < 4.7) {
+    const [px, py] = path([[2.95, 560, 240], [3.45, 425, 172], [3.8, 425, 172], [4.6, 560, 240]], u);
+    ripple(k, 425, 172, (u - (CAKE_BLOW - 0.1)) / 0.5);
+    cursor(k, px, py, clamp(1 - Math.abs(u - (CAKE_BLOW - 0.1)) / 0.1));
+  }
+};

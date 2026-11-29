@@ -1,0 +1,73 @@
+// Motion Prompt #2-144 · MIT License (c) 2026 SimpleMkt · https://github.com/Lone3m-tech/christmas-tree-3d
+//
+// 圣诞树拍立得 / Christmas tree Polaroids
+// 分类: 动态图形 / 特效与转场 / 转场
+// 动画表现: 三张圣诞树拍立得依次被点中，按弹簧翻到明信片背面、冲过头再弹回，再依次翻回正面。
+// 运动规格:
+//   - 翻面角度由弹簧驱动：每秒受力 (目标角 − 当前角) × 34，速度每秒衰减为 exp(−6.2) 倍；点击时目标角在 0 和 π 之间切换，并给速度 ±2.6 的初速。
+//   - 三张卡各自有一根弹簧；光标从左到右依次点：0.5、1.3、2.1 秒翻到背面，每张点后约 0.2 秒侧到 90°、0.6 秒冲过头约 25°、1.7 秒停稳。
+//   - 再从左到右点一遍：3.0、3.8、4.6 秒翻回正面；最后一张 6.27 秒停稳，6.4 秒和 0 秒画面一致。
+//   - 翻的时候卡片按 sin(角度) 抬起 7 px、放大到 1.1 倍，俯仰 sin(角度) × 0.12 + 速度 × 0.025 rad，侧倾 −速度 × 0.018 rad；点中瞬间再放大 0.14，按 exp(−7.5t) 回落；正在翻的卡画在最上层。
+//   - 卡面切成 40 条竖条按透视绘制；背面朝前时竖条反向取图，背面文字不镜像；侧向越多越暗，最多压暗 50%，反光沿对角线扫过。
+//   - 每次点击从那张卡的中心迸出 12 颗四角星尘，0.9 秒内飞开 60–94 px 并熄灭；三张卡按 0.9 倍、间距 150 px 排开。
+// 适用场景: 适合节日相册、电子贺卡、回忆墙这类一排卡片、正面放照片、背面写祝福的翻面交互。
+// 标签: christmas, christmas-tree, polaroid, card-flip, spring, postcard, stardust
+// 尺寸: 539x208 px · 周期: 6.4 s
+// 依赖的公共代码: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
+// 动画演示: https://sadjjk.github.io/motion-prompt-zh/?lang=zh-Hans#2-144
+//
+// cells[i](k, w, h, u)：k 为 CanvasRenderingContext2D，调用方已清空并包裹 save/restore；w、h 为尺寸，u 为 [0, cycle) 内的秒数。画面仅由 u 决定。
+// 以下为本效果代码，CELLS、常量和辅助函数位于依赖的公共代码中。
+
+// @element 46
+// 46 圣诞树拍立得：夜空里三张拍成圣诞树的拍立得排成一排，每张都能点；光标从左到右依次点过去，
+// 每张按弹簧翻到明信片背面，冲过头约 25° 再弹回，翻的时候朝镜头抬起、略微俯仰侧倾，迸出一圈星尘；
+// 再从左到右点一遍，三张依次带回弹翻回正面
+CELLS[45] = (k, w, h, u) => {
+  xmasSky(k);
+  for (let i = 0; i < 40; i++) {
+    const tw = 0.5 + 0.5 * Math.sin(TAU * (1 + (i % 3)) * u / CYC + hash(i + 46000) * TAU);
+    k.fillStyle = `rgba(220,232,255,${0.08 + 0.3 * tw * hash(i + 46500)})`;
+    k.fillRect(hash(i + 47000) * CW, hash(i + 47500) * CH, 1.2, 1.2);
+  }
+  xmasSnow(k, u, 22, 0.6);
+  // 三张卡 0.9 倍、间距 150：放大到最大（1.1 + 0.14 点中）时宽 113 px，互不相碰
+  const CY = 104, XS = [120, 270, 420], SC = 0.9;
+  const cards = XS.map((cx, idx) => {
+    const T = pfSpring(idx), f = clamp(u / T.dt, 0, T.A.length - 2), i0 = Math.floor(f), fr = f - i0;
+    const a = mix(T.A[i0], T.A[i0 + 1], fr), v = mix(T.V[i0], T.V[i0 + 1], fr), lift = Math.sin(clamp(a, 0, Math.PI));
+    // 点中放大 0.14：0.06 秒内升起（避免整帧跳变），再按原作 exp(−7.5t) 回落
+    const pop = PF_HITS[idx].reduce((s, t0) => (u > t0 ? s + 0.14 * Math.min(1, (u - t0) / 0.06) * Math.exp(-7.5 * (u - t0)) : s), 0);
+    const cy = CY - 7 * lift + 1.5 * Math.sin(TAU * u / CYC + idx * 2.1);
+    return { idx, cx, cy, a, v, lift, pop };
+  });
+  // 正在翻的卡最后画，抬起时盖在相邻卡上面
+  cards.slice().sort((p, q) => p.lift + p.pop - (q.lift + q.pop)).forEach(c => {
+    k.save(); k.globalCompositeOperation = 'lighter';
+    xmasGlow(k, c.cx, c.cy, 100 * (1 + 0.1 * c.lift), 0.12 + 0.14 * c.lift, 'gold');
+    k.restore();
+    pfCard(k, c.cx, c.cy, SC * (1 + 0.1 * c.lift + c.pop), c.a, Math.sin(c.a) * 0.12 + c.v * 0.025, -c.v * 0.018,
+      pfFace('f', c.idx), pfFace('b', c.idx), 0);
+  });
+  // 星尘：每次点击从那张卡的中心迸出 12 颗四角星，0.9 秒内飞开并熄灭
+  k.save(); k.globalCompositeOperation = 'lighter';
+  cards.forEach(c => PF_HITS[c.idx].forEach((t0, n) => {
+    for (let i = 0; i < 12; i++) {
+      const o = i + n * 50 + c.idx * 100, q = (u - t0 - 0.05 * hash(o + 45000)) / 0.9;
+      if (q <= 0 || q >= 1) continue;
+      const ang = TAU * (i + hash(o + 45100)) / 12, R = mix(26, 60 + 34 * hash(o + 45200), out3(q));
+      nebSpark(k, c.cx + R * Math.cos(ang), c.cy + 0.8 * R * Math.sin(ang), 1.5 + 1.6 * hash(o + 45300), 0.85 * Math.sin(Math.PI * q));
+    }
+  }));
+  k.restore();
+  // 光标：点在卡片右下角，不挡画面；每次点完停 0.2 秒再移到下一张，最后移出画面
+  const hits = PF_HITS.flatMap((ts, idx) => ts.map(t0 => [t0, XS[idx] + 24, CY + 40])).sort((p, q) => p[0] - q[0]);
+  const kf = [[0.05, 300, 250]];
+  hits.forEach(([t0, x, y]) => kf.push([t0 - 0.12, x, y], [t0 + 0.2, x, y]));
+  kf.push([5.4, 300, 250]);
+  const [px, py] = path(kf, u);
+  let press = 0;
+  for (const [t0] of hits) { press = Math.max(press, clamp(1 - Math.abs(u - t0) / 0.1)); }
+  for (const [t0, x, y] of hits) ripple(k, x, y, (u - t0) / 0.5);
+  cursor(k, px, py, press);
+};

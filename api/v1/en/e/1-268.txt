@@ -1,0 +1,84 @@
+// Motion Prompt #1-268 · MIT License (c) 2026 Justin Finkelman · https://github.com/finktheartist/sakuga-vfx
+//
+// Drag-trail slider / 引きずりスライダー
+// Category: UI & Web / Feedback / Anime effects
+// What happens: On white paper, a cursor grabs the thumb and drags it right fast. The thumb lags and stretches into a teardrop, clouds and speed lines roll up behind it and “嗖——” flies off. On release a crescent flies ahead and smoke is left behind.
+// Motion spec:
+//   - The track is 300 × 14 px with a 3.2 px border; the thumb is 28 px across and the value bubble is at least 46 px wide.
+//   - From 1.0 to 1.6 s the cursor drags the value from 15% to 90%; the thumb follows on a spring (stiffness 420, damping 30).
+//   - With speed, the thumb stretches up to 2.5 times wide and squashes to 1/√ of that; the bubble leans back up to 14°.
+//   - While the speed is over 0.35, a puff, a speed line and sometimes a chip come off behind the thumb for every 1/20 of travel, 14 in all.
+//   - At 1.26 s, the fastest point, “嗖——” flies up 120 px wide.
+//   - At 1.62 s the cursor lets go: a 150 px crescent flies ahead with a 24 px impact star and 4 shards; 0.52 s later 2 puffs and a wobble arc are left behind.
+// When to use it: Use it for sliders such as volume, brightness or price range where the drag should feel lively, especially in game settings or playful product pages.
+// Tags: anime, slider, drag, spring, speed-lines, onomatopoeia
+// Size: 539x208 px · Cycle: 6.4 s
+// Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/sakuga.js
+// Live demo: https://sadjjk.github.io/motion-prompt-zh/?lang=en#1-268
+//
+// cells[i](k, w, h, u): k = CanvasRenderingContext2D (already cleared and wrapped in save/restore by the caller), w,h = size, u = seconds in [0, cycle). The picture depends only on u.
+// The code of this effect starts here. CELLS, constants and helpers live in the shared code it depends on.
+
+// @element 03
+// 03 拖影滑块：光标抓住圆钮快速往右拖，圆钮挂在弹簧上落后一截、被拉成泪滴；身后一路滚起积云、拖出速度线和碎片，
+// 速度最快时上方飞出「嗖——」；松手时一道月牙冲到前头、小冲击星和晶片，0.52 秒后身后留下两团烟和颤动弧。
+CELLS[2] = (k, w, h, u) => {
+  paper(k);
+  const TL = 120, TW = 300, TY = 132, KR = 14, V0 = 0.15, V1 = 0.9, D0 = 1.0, D1 = 1.6, TR = 1.62;
+  // 光标拖动的目标值；5.4–5.9 秒复位时滑回起点
+  const goal = t => (t < D0 ? V0 : t < SHOW ? mix(V0, V1, inOut3(seg(t, D0, D1))) : mix(V1, V0, inOut3(seg(t, SHOW, SHOW + 0.5))));
+  const S = memo('slider', () => {
+    // 圆钮挂在弹簧上追目标（原作 Spring(0, 420, 30)）
+    const tr = track({ x0: V0, k: 420, d: 30, target: goal });
+    // 速度超过 0.35 时，每走过 1/20 的进度喷一团云（原作按 |速度| × 20 累加）
+    const em = []; let acc = 0;
+    for (let t = D0; t < TR + 0.4; t += 1 / 240) {
+      const v = tr.v(t);
+      if (Math.abs(v) > 0.35) { acc += Math.abs(v) * 20 / 240; while (acc > 1) { acc -= 1; em.push([t, tr.x(t), v, em.length]); } }
+    }
+    return { tr, em, say: tr.first(D0, (x, v) => Math.abs(v) > 1.5) };
+  });
+  const x = S.tr.x(u), v = S.tr.v(u), cx = TL + x * TW, dir = v < 0 ? -1 : 1, st = 1 + Math.min(1.5, Math.abs(v) * 0.3);
+
+  // 轨道：白底墨边，主色填到圆钮右侧 6 px
+  k.fillStyle = '#fff'; rr(k, TL, TY - 7, TW, 14, 7); k.fill();
+  k.save(); rr(k, TL, TY - 7, TW, 14, 7); k.clip(); k.fillStyle = P.pri; k.fillRect(TL, TY - 7, Math.min(TW, x * TW + 6), 14); k.restore();
+  k.strokeStyle = P.ink; k.lineWidth = 3.2; rr(k, TL, TY - 7, TW, 14, 7); k.stroke();
+
+  // 拖动途中喷出的积云、速度线和碎片
+  for (const [t0, x0, v0, i] of S.em) {
+    const dt = u - t0; if (dt < 0 || dt > 1.2) continue;
+    const c0 = TL + x0 * TW, d0 = v0 < 0 ? -1 : 1, big = Math.min(1, Math.abs(v0) / 2.4), R = rng(300 + i);
+    puff(k, dt, c0 - d0 * R(14, 30), TY - R(2, 12) - big * 8, 300 + i, { size: R(6, 9) + big * 9, n: 4, vx: -d0 * R(26, 70), vy: -R(22, 58) * (0.5 + big), life: R(0.7, 1.15) });
+    lines(k, dt, c0 - d0 * 16, TY + R(-4, 12), 500 + i, { n: 1, dir: d0 > 0 ? Math.PI : 0, len: 50 + big * 50, spread: 2, life: 0.24 });
+    if (hash(i + 77) < 0.3) shards(k, dt, c0 - d0 * 20, TY + 6, 700 + i, { n: 1, size: 3.5, speed: 120, dir: d0 > 0 ? Math.PI + 0.5 : -0.5, arc: 1 });
+  }
+
+  // 圆钮：按速度横向拉长 st 倍、纵向压到 1/√st，前沿不动、往身后拉（原作 transform-origin 在前沿）
+  k.beginPath(); k.ellipse(cx - dir * (st - 1) * KR, TY, KR * st, KR / Math.sqrt(st), 0, 0, TAU);
+  k.fillStyle = '#fff'; k.fill(); k.strokeStyle = P.ink; k.lineWidth = 3.2; k.stroke();
+  // 数值气泡：跟着圆钮，按速度往后歪（最多 14°）
+  k.save(); k.translate(cx, TY - 31); k.rotate(clamp(-v * 5, -14, 14) * Math.PI / 180);
+  const lab = Math.round(x * 100) + '%';
+  k.font = `800 13px ${SANS}`; const bw = Math.max(46, k.measureText(lab).width + 12);
+  k.fillStyle = '#fff'; rr(k, -bw / 2, -22, bw, 22, 9); k.fill(); k.strokeStyle = P.ink; k.lineWidth = 2.6; k.stroke();
+  k.fillStyle = P.ink; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(lab, 0, -10.5);
+  k.restore();
+
+  // 最快时的拟声字
+  sfx(k, u - S.say, '嗖——', TL + S.tr.x(S.say) * TW - 6, TY - 78, { width: 120, life: 0.75, rot: -0.16, col: P.line, edge: '#fff' });
+  // 松手：月牙冲到前头、小冲击星、晶片、小楔；0.52 秒后身后两团烟和颤动弧
+  const cr = TL + S.tr.x(TR) * TW;
+  slash(k, u - TR, cr + 34, TY, { len: 150, ang: 0, thick: 12, life: 0.5, col: P.shade });
+  burst(k, u - TR, cr + 4, TY, 61, { r: 24, spikes: 11, life: 0.28 });
+  shards(k, u - TR, cr + 10, TY, 62, { n: 4, size: 4, dir: 0, arc: 2.4 });
+  ticks(k, u - TR, cr + 52, TY - 30, { dir: -0.6, n: 3, r: 4, len: 10 });
+  puff(k, u - TR - 0.52, cr - 60, TY - 34, 63, { size: 11, n: 4, vy: -10, life: 0.8 });
+  puff(k, u - TR - 0.52, cr - 22, TY - 22, 64, { size: 6, n: 3, vy: -8, life: 0.6 });
+  wob(k, u - TR - 0.52, cr - 82, TY - 34, { dir: -1, r: 9 });
+
+  // 光标：0.2–0.9 秒移到圆钮上，1.0–1.62 秒按住并跟着目标值走，2.4–3.2 秒移出
+  const cin = inOut3(seg(u, 0.2, 0.9)), cout = inOut3(seg(u, 2.4, 3.2)), cm = cin * (1 - cout);
+  const gx = TL + goal(Math.min(u, TR)) * TW;
+  cursor(k, mix(480, gx + 4, cm), mix(232, TY + 6, cm), u >= D0 && u < TR ? 1 : 0);
+};

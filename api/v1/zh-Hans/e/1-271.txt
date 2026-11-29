@@ -1,0 +1,69 @@
+// Motion Prompt #1-271 · MIT License (c) 2026 Justin Finkelman · https://github.com/finktheartist/sakuga-vfx
+//
+// 疾冲 Toast / Dash toast
+// 分类: 界面与网页 / 反馈 / 动漫特效
+// 动画表现: 白纸上「保存成功！」的 Toast 拉长着从左边冲进来，停下时扬起尘土、射出速度线，落下网点字「嗖！」。过一会儿缩小消失。
+// 运动规格:
+//   - Toast 236 × 56 px，圆角 15 px，边 3.2 px，带淡紫投影；图标直径 28 px。
+//   - 0.8 秒从左侧 280 px 处以 1000 px/秒甩进来，沿弹簧回位（刚度 280、阻尼 18），最多冲过头 38 px。
+//   - 快的时候横向最多拉长到 2.5 倍，纵向压到它的 1/√；大部分帧都从左边缘拖出一道速度线。
+//   - 0.93 秒落地：9 道速度线往后射，底下扬起 3 团尘土，4 片碎片飞出，「嗖！」宽 110 px，用网点填充。
+//   - 右侧出现颤动弧，右端冒一小团烟。
+//   - 停 2.6 秒，3.53 秒沿弹簧缩小到没有（刚度 500、阻尼 26），冒一小团烟。
+// 适用场景: 适合保存成功、发送成功、解锁成就这类想把提示那一下做得夸张的 Toast，尤其是游戏或活泼的应用。
+// 标签: anime, toast, notification, smear, dust, onomatopoeia
+// 尺寸: 539x208 px · 周期: 6.4 s
+// 依赖的公共代码: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/sakuga.js
+// 动画演示: https://sadjjk.github.io/motion-prompt-zh/?lang=zh-Hans#1-271
+//
+// cells[i](k, w, h, u)：k 为 CanvasRenderingContext2D，调用方已清空并包裹 save/restore；w、h 为尺寸，u 为 [0, cycle) 内的秒数。画面仅由 u 决定。
+// 以下为本效果代码，CELLS、常量和辅助函数位于依赖的公共代码中。
+
+// @element 06
+// 06 疾冲 Toast：通知从左边画外冲进来，被拉成一道涂抹、身后拖着速度线；落地时扬起一片尘土，落下网点字「嗖！」，
+// 右侧颤动弧、碎片和小楔；停 2.6 秒后缩成一点消失，冒一小团烟。
+CELLS[5] = (k, w, h, u) => {
+  paper(k);
+  const TW = 236, TH = 56, CX = 270, CY = 116, T0 = 0.8, STAY = 2.6;
+  const S = memo('toast', () => {
+    // 横向位置挂在弹簧上（原作 Spring(-280, 280, 18)），出场时从 −280 px 以 1000 px/s 甩出去
+    const sx = track({ x0: -280, k: 280, d: 18, target: t => (t < T0 ? -280 : 0), kicks: [[T0, { x: -280, v: 1000 }]] });
+    const land = sx.first(T0, x => x > -10);
+    // 飞行途中约每帧（1/60 秒）有 80% 的机会从左边缘射出一道速度线
+    const streak = emits(T0, land, 1 / 60, (t, i) => hash(i + 400) < 0.8);
+    return { sx, land, hide: land + STAY, streak };
+  });
+  const x = S.sx.x(u), v = S.sx.v(u), st = 1 + Math.min(1.5, Math.abs(v) * 0.0017);
+  // 收起：缩放从 1 弹向 0（刚度 500、阻尼 26）
+  const sc = u < S.hide ? 1 : Math.max(0, spring(u - S.hide, 1, 0, 500, 26));
+  const show = u >= T0 && !(u > S.hide && sc < 0.03);
+
+  for (const [t0, i] of S.streak) lines(k, u - t0, CX + S.sx.x(t0) - TW / 2 - 6, CY + hash(i + 410) * 28 - 14, 420 + i, { n: 1, dir: Math.PI, len: 80, spread: 2, life: 0.22 });
+  if (show) {
+    k.save(); k.translate(CX + x, CY); k.scale(st * sc, sc / Math.sqrt(st));
+    k.fillStyle = P.shade; rr(k, -TW / 2 + 6, -TH / 2 + 7, TW, TH, 15); k.fill();
+    k.fillStyle = '#fff'; rr(k, -TW / 2, -TH / 2, TW, TH, 15); k.fill(); k.strokeStyle = P.ink; k.lineWidth = 3.2; k.stroke();
+    // 左侧圆形图标：主色底、墨边、白色对勾
+    const ix = -TW / 2 + 28;
+    k.beginPath(); k.arc(ix, 0, 14, 0, TAU); k.fillStyle = P.pri; k.fill(); k.strokeStyle = P.ink; k.lineWidth = 2.4; k.stroke();
+    k.beginPath(); k.moveTo(ix - 4.9, 0.4); k.lineTo(ix - 1.5, 3.8); k.lineTo(ix + 4.9, -3.8);
+    k.strokeStyle = '#fff'; k.lineWidth = 3; k.lineCap = 'round'; k.lineJoin = 'round'; k.stroke();
+    k.font = `700 15px ${SANS}`; k.fillStyle = P.ink; k.textAlign = 'left'; k.textBaseline = 'middle'; k.fillText('保存成功！', ix + 24, 1);
+    k.font = `900 15px ${SANS}`; k.fillStyle = P.dim; k.textAlign = 'center'; k.fillText('✕', TW / 2 - 27, 1);
+    k.restore();
+  }
+  // 落地：往回射的速度线、底部 3 团尘土、右侧一小团烟、碎片、小楔、网点拟声字、颤动弧
+  const Ld = S.land, lx = CX + S.sx.x(Ld);
+  lines(k, u - Ld, lx - TW / 2 - 4, CY, 30, { n: 9, dir: Math.PI, len: 70, spread: 18, life: 0.4 });
+  [-0.5, -0.36, -0.2].forEach((f, j) => {
+    const R = rng(31 + j);
+    puff(k, u - Ld, lx + TW * f, CY + TH / 2 + 4, 31 + j, { size: R(8, 12), n: 4, vx: -R(10, 30), vy: -8, life: R(0.7, 1) });
+  });
+  puff(k, u - Ld, lx + TW / 2 + 8, CY + 10, 35, { size: 7, n: 3, vx: 20, life: 0.6 });
+  shards(k, u - Ld, lx - TW / 2, CY + 12, 36, { n: 4, size: 4, dir: Math.PI + 0.5, arc: 1.6 });
+  ticks(k, u - Ld, lx + 30, CY + TH / 2 + 12, { dir: 0.5, n: 2, r: 4, len: 16 });
+  sfx(k, u - Ld, '嗖！', lx - 34, CY - 58, { width: 110, rot: -0.1, dotted: true });
+  wob(k, u - Ld, lx + TW / 2 + 6, CY, { dir: 1 });
+  // 收起时中间冒一小团烟
+  puff(k, u - S.hide, CX, CY, 71, { size: 9, n: 4, life: 0.5 });
+};
