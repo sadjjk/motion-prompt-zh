@@ -1,7 +1,7 @@
 // Motion Prompt #4 087–090 · MIT License (c) 2026 sadjjk · https://github.com/lemomo-ai/lemo-opuscar
 //
 // Kit for pack "infostyles" (Info visuals / 情報ビジュアル): the constants and helpers its elements share.
-// Elements #4 087–090 · 539x208 px · cycle 6.4 s. Element code: https://sadjjk.github.io/motion-prompt-zh/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
+// Elements #4 087–090 · 539x208 px · cycle 6.4 s. Element code: https://motion.sadjjk.cn/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
 //
 // Run one element standalone in a browser:
 //   1. paste this file into a <script>,

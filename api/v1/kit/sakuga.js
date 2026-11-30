@@ -1,7 +1,7 @@
 // Motion Prompt #1 266–271 · MIT License (c) 2026 Justin Finkelman · https://github.com/finktheartist/sakuga-vfx
 //
 // Kit for pack "sakuga" (Anime-style UI effects / アニメ風 UI エフェクト): the constants and helpers its elements share.
-// Elements #1 266–271 · 539x208 px · cycle 6.4 s. Element code: https://sadjjk.github.io/motion-prompt-zh/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
+// Elements #1 266–271 · 539x208 px · cycle 6.4 s. Element code: https://motion.sadjjk.cn/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
 //
 // Run one element standalone in a browser:
 //   1. paste this file into a <script>,

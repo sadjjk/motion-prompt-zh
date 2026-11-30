@@ -4,7 +4,7 @@
 // Also: MIT License (c) 2026 Emil Kowalski · https://github.com/emilkowalski/skills (#1 083–085 · 105–106)
 //
 // Kit for pack "lp" (Landing page & web effects / LP・Webサイトの演出): the constants and helpers its elements share.
-// Elements #1 009 · 027 · 049–050 · 058–067 · 079–086 · 088–090 · 103–113 · 115–123 · 138–139 · 143–145 · 162–163 · 198–199 · 539x208 px · cycle 4.8 s. Element code: https://sadjjk.github.io/motion-prompt-zh/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
+// Elements #1 009 · 027 · 049–050 · 058–067 · 079–086 · 088–090 · 103–113 · 115–123 · 138–139 · 143–145 · 162–163 · 198–199 · 539x208 px · cycle 4.8 s. Element code: https://motion.sadjjk.cn/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
 //
 // Run one element standalone in a browser:
 //   1. paste this file into a <script>,

@@ -11,6 +11,6 @@ Spec:
 - Compositing: ink opacity = brightest linear channel × 1.35; ink brightness is multiplied by a static grain 1 + (n − 0.5) × 0.75 (n is warped fbm noise at 0.6 cells per pixel, about 10% standard deviation), then converted to sRGB over a left-to-right #0B0C10 → #111720 ground.
 When to use it: Use it behind the hero of product or developer-tool landing pages and portfolios, where the background should stay calm but respond when touched.
 
-Reference implementation (Canvas 2D, a function whose picture depends only on the time): https://sadjjk.github.io/motion-prompt-zh/api/v1/en/e/1-260.txt
-Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
+Reference implementation (Canvas 2D, a function whose picture depends only on the time): https://motion.sadjjk.cn/api/v1/en/e/1-260.txt
+Shared code it depends on: https://motion.sadjjk.cn/api/v1/kit/webfx.js
 Keep the shapes, timing and easing values of the reference implementation as they are, and change only the text, colours and assets to fit what I am making.

@@ -2605,8 +2605,8 @@ MotionPrompt.pack('webfx', function () {
           // 封面：手写体书名 + 一座小房子
           const o = cam.P(F(0, 0)), ax = cam.P(F(1, 0)), ay = cam.P(F(0, 1));
           k.save(); k.transform((ax[0] - o[0]) / 100, (ax[1] - o[1]) / 100, -(ay[0] - o[0]) / 100, -(ay[1] - o[1]) / 100, o[0], o[1]);
-          // 书名用原作的 Caveat 手写体（随包附带），不用斜体；用深棕色，像印在卡纸上
-          k.font = "700 24px Caveat, 'Bradley Hand', 'Segoe Print', cursive";
+          // 书名用系统手写字体（不随包带字体文件，AGENTS.md「字体改用系统字体栈」），不用斜体；用深棕色，像印在卡纸上
+          k.font = "700 24px 'Bradley Hand', 'Segoe Print', cursive";
           k.fillStyle = UNF_TITLE; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('unfold', 50, -66);
           k.restore();
           const house = [F(0.38, 0.2), F(0.62, 0.2), F(0.62, 0.36), F(0.5, 0.47), F(0.38, 0.36)];
@@ -4190,6 +4190,5 @@ MotionPrompt.pack('webfx', function () {
     }
   };
   // @end
-  // Caveat（OFL 1.1，原作 unfold 的手写字体）只给纸页立体展开（44）封面用；许可见 fonts/OFL-Caveat.txt
-  return { width: CW, height: CH, cycle: CYC, cells: CELLS, fonts: [{ family: 'Caveat', url: 'fonts/Caveat-Bold-latin.woff2' }] };
+  return { width: CW, height: CH, cycle: CYC, cells: CELLS, fonts: [] };
 });

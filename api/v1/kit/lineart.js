@@ -1,7 +1,7 @@
 // Motion Prompt #2 133–139 · #4 100–106 · MIT License (c) 2026 JDhruv14 · https://github.com/JDhruv14/line-art-animation
 //
 // Kit for pack "lineart" (Line-art animation / 線画アニメーション): the constants and helpers its elements share.
-// Elements #2 133–139 · #4 100–106 · 539x208 px · cycle 6.4 s. Element code: https://sadjjk.github.io/motion-prompt-zh/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
+// Elements #2 133–139 · #4 100–106 · 539x208 px · cycle 6.4 s. Element code: https://motion.sadjjk.cn/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
 //
 // Run one element standalone in a browser:
 //   1. paste this file into a <script>,

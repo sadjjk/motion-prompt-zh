@@ -684,10 +684,7 @@ timing of `lib/fold.ts` and `components/Book.tsx`, the camera path, and the pape
 to an orthographic 2D projection. The original's wobbly pen line is not used: the element is drawn as card and cut
 paper instead (white cut edges, small drop shadows, pressed creases, paper grain). The rooms, the journal and the
 three.js scene are not copied; the walls and paper props are simple new drawings. The element loops seamlessly,
-is drawn without randomness and carries the line `MIT License (c) 2026 Dakshi`. The title on its front cover is set in
-[Caveat](https://github.com/googlefonts/caveat), the handwriting font unfold uses: `packs/webfx/fonts/Caveat-Bold-latin.woff2`
-is the Latin 700 subset from [@fontsource/caveat](https://fontsource.org/fonts/caveat) 5.3.0, unmodified, Copyright 2014
-The Caveat Project Authors, under the SIL Open Font License 1.1 (full text in `packs/webfx/fonts/OFL-Caveat.txt`).
+is drawn without randomness and carries the line `MIT License (c) 2026 Dakshi`.
 The license notice of unfold:
 
 > MIT License

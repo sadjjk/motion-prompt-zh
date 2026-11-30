@@ -8,11 +8,10 @@
 // Also: MIT License (c) 2026 Dakshi · https://github.com/Dksie09/unfold (#2-142)
 // Also: MIT License (c) 2026 SimpleMkt · https://github.com/Lone3m-tech/christmas-tree-3d (#2 143–144)
 // Also: MIT License (c) 2026 sadjjk · https://www.xiaohongshu.com/explore/6b0855560000000026011dc1 (#2-145)
-// Also: MIT License (c) 2026 sadjjk · https://sadjjk.github.io/motion-prompt-zh/ (#2 146–147)
+// Also: MIT License (c) 2026 sadjjk · https://motion.sadjjk.cn/ (#2 146–147)
 //
 // Kit for pack "webfx" (Web effects / Webエフェクト): the constants and helpers its elements share.
-// Elements #1 200–230 · 260–265 · #2 120–123 · 140–147 · 539x208 px · cycle 6.4 s. Element code: https://sadjjk.github.io/motion-prompt-zh/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
-// Fonts used: Caveat (https://sadjjk.github.io/motion-prompt-zh/packs/webfx/fonts/Caveat-Bold-latin.woff2). Load them before drawing.
+// Elements #1 200–230 · 260–265 · #2 120–123 · 140–147 · 539x208 px · cycle 6.4 s. Element code: https://motion.sadjjk.cn/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
 //
 // Run one element standalone in a browser:
 //   1. paste this file into a <script>,

@@ -18,7 +18,8 @@ const CONFIG_FILE = fs.existsSync(path.join(SOURCE_ROOT, 'site.config.json')) &&
 const CONFIG = resolveConfig(JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')));
 const VERSION = CONFIG.version || 'dev'; // 发布版本号，来自 site.config.json（build 同步到 site-config.json）
 const SITE = CONFIG.site;
-const REMOTES = [...new Set([CONFIG.apiBase, CONFIG.rawApiBase])];
+// 读取顺序：主站 → 备用站（可选）→ jsDelivr；前一个 404 或连不上就换下一个
+const REMOTES = [...new Set([CONFIG.apiBase, CONFIG.fallbackApiBase, CONFIG.rawApiBase].filter(Boolean))];
 const normalizeLang = value => value === 'zh' || value === 'zh-Hans' ? 'zh-Hans' : ['en', 'ja'].includes(value) ? value : null;
 const langArg = process.argv.findIndex(v => v === '--lang' || v.startsWith('--lang='));
 let UI_LANG = normalizeLang(langArg >= 0 ? process.argv[langArg].split('=')[1] || process.argv[langArg + 1] : null) || 'zh-Hans';

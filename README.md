@@ -2,7 +2,7 @@
 
 用专业名称向 AI 说清你要的动效。每个效果都有动态示例、中文解释和可复制的 Prompt，把运动规格和参考实现一起交给 AI。
 
-**在线体验**：[sadjjk.github.io/motion-prompt-zh](https://sadjjk.github.io/motion-prompt-zh/)
+**在线体验**：[motion.sadjjk.cn](https://motion.sadjjk.cn/)（备用：[sadjjk.github.io/motion-prompt-zh](https://sadjjk.github.io/motion-prompt-zh/)）
 
 ## 四大类
 
@@ -68,7 +68,7 @@ AI 会打开效果库让你挑选，选好后点"发送给 AI"，它会读取真
 - `webfx` 包中署名 SimpleMkt 的效果（2-143、2-144）改写自 [christmas-tree-3d](https://github.com/Lone3m-tech/christmas-tree-3d)，作者周冷清（SimpleMkt），MIT License；把原作粒子树的炸散与旋转参数、拍立得翻面的弹簧参数和正反面版式移植到 Canvas 2D，未使用原作的 three.js 场景、照片、音乐与品牌素材。使用这部分代码时保留其版权行。
 - `webfx` 包中的 2-145 为本仓库原创，MIT License © 2026 sadjjk；思路参考小红书 AI says 的 [3D 粒子星光生日祝福](https://www.xiaohongshu.com/explore/6b0855560000000026011dc1)。原作未声明许可，因此按其演示独立重写，未使用原作的代码、shader 与音乐。使用这部分代码时保留其版权行。
 - `webfx` 包中的 2-146、2-147 为本仓库原创，MIT License © 2026 sadjjk；思路参考两份没有署名和许可的本地网页「圣诞树.html」「ROSE.html」，只按页面效果独立重写，未使用其代码，详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。使用这部分代码时保留其版权行。
-- `webfx` 包中署名 Dakshi 的效果（2-142）改写自 [unfold](https://github.com/Dksie09/unfold)，作者 Dakshi Goel，MIT License；把原作立体书的书页角度、折痕地板、立体小件的出场时机、相机路径与配色移植到 Canvas 2D 正交投影，画面改成实体卡纸质感（不用原作的手绘墨线），未复制原作的房间画稿、日记功能与 three.js 场景；封面书名用原作同款手写字体 [Caveat](https://github.com/googlefonts/caveat)（SIL OFL 1.1，字体文件与许可在 `packs/webfx/fonts/`）。使用这部分代码时保留其版权行。
+- `webfx` 包中署名 Dakshi 的效果（2-142）改写自 [unfold](https://github.com/Dksie09/unfold)，作者 Dakshi Goel，MIT License；把原作立体书的书页角度、折痕地板、立体小件的出场时机、相机路径与配色移植到 Canvas 2D 正交投影，画面改成实体卡纸质感（不用原作的手绘墨线），未复制原作的房间画稿、日记功能与 three.js 场景。使用这部分代码时保留其版权行。
 - `vibefx` 包的效果改写自 [vibe-fx](https://github.com/ai-martin-lau/vibe-fx)，作者 ai-martin-lau，MIT License；未使用原作的生图素材、three.js 场景与字体。使用这部分代码时保留其版权行。
 - `drawstyles` 包的效果为本仓库原创，MIT License © 2026 sadjjk；画风思路参考 [anidoodle](https://github.com/alexgreensh/anidoodle)（作者 Alex Greenshpun），代码按其画风说明与效果图独立重写，未复制或移植其源码。使用这部分代码时保留其版权行。
 - `infostyles` 包的效果为本仓库原创，MIT License © 2026 sadjjk；风格思路参考 [lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar)（作者 Lemomo），代码按其风格说明独立重写，未复制或移植其源码。使用这部分代码时保留其版权行。

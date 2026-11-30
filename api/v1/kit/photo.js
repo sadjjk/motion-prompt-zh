@@ -42,7 +42,7 @@
 // Also: MIT License (c) 2026 阿梦freedom · https://idea.ameng.dev/terms/inpaint-description (#3-112)
 //
 // Kit for pack "photo" (Photo looks, lighting & styles / 写真の表現・光と画風): the constants and helpers its elements share.
-// Elements #3 037–084 · 096–112 · 539x208 px · cycle 5 s. Element code: https://sadjjk.github.io/motion-prompt-zh/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
+// Elements #3 037–084 · 096–112 · 539x208 px · cycle 5 s. Element code: https://motion.sadjjk.cn/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
 //
 // Run one element standalone in a browser:
 //   1. paste this file into a <script>,

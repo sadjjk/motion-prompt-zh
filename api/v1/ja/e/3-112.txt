@@ -11,8 +11,8 @@
 // 使いどころ: AIで写真の一部だけを直したいとき。顔や構図を崩さずに、物の色・素材・形を差し替えたいとき。
 // タグ: inpainting, local edit, mask, keep unchanged, consistent lighting, image editing
 // サイズ: 539x208 px · 1周: 5 s
-// 依存する共通コード: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/photo.js
-// 動く見本: https://sadjjk.github.io/motion-prompt-zh/?lang=ja#3-112
+// 依存する共通コード: https://motion.sadjjk.cn/api/v1/kit/photo.js
+// 動く見本: https://motion.sadjjk.cn/?lang=ja#3-112
 //
 // cells[i](k, w, h, u) … k = CanvasRenderingContext2D（呼ぶ側でクリアと save/restore 済み）、w・h = サイズ、u = 秒（0 以上 1周 未満）。u だけで絵が決まる。
 // ここからこの効果のコード。CELLS や定数・補助関数は依存する共通コードにある。

@@ -1,7 +1,7 @@
 // Motion Prompt #4 040–071 · MIT License (c) 2026 Berryxia · https://github.com/andyhuo520/vibe-knowledge
 //
 // Kit for pack "explainer" (Explainer styles / 解説スタイル): the constants and helpers its elements share.
-// Elements #4 040–071 · 539x208 px · cycle 6.4 s. Element code: https://sadjjk.github.io/motion-prompt-zh/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
+// Elements #4 040–071 · 539x208 px · cycle 6.4 s. Element code: https://motion.sadjjk.cn/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
 //
 // Run one element standalone in a browser:
 //   1. paste this file into a <script>,

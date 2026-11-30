@@ -5,7 +5,7 @@
 // Also: MIT License (c) 2026 sadjjk · https://github.com/sadjjk/motion-prompt-zh (#1 018 · 040–042)
 //
 // Kit for pack "ui" (UI component names / UIパーツの名前): the constants and helpers its elements share.
-// Elements #1 001–008 · 010–026 · 028–048 · 051–057 · 136–137 · 159 · 542x191 px · cycle 4.5 s. Element code: https://sadjjk.github.io/motion-prompt-zh/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
+// Elements #1 001–008 · 010–026 · 028–048 · 051–057 · 136–137 · 159 · 542x191 px · cycle 4.5 s. Element code: https://motion.sadjjk.cn/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
 //
 // Run one element standalone in a browser:
 //   1. paste this file into a <script>,

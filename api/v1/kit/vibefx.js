@@ -1,7 +1,7 @@
 // Motion Prompt #2 124–132 · MIT License (c) 2026 ai-martin-lau · https://github.com/ai-martin-lau/vibe-fx
 //
 // Kit for pack "vibefx" (Short-video motion / ショート動画モーション): the constants and helpers its elements share.
-// Elements #2 124–132 · 539x208 px · cycle 6.4 s. Element code: https://sadjjk.github.io/motion-prompt-zh/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
+// Elements #2 124–132 · 539x208 px · cycle 6.4 s. Element code: https://motion.sadjjk.cn/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
 //
 // Run one element standalone in a browser:
 //   1. paste this file into a <script>,

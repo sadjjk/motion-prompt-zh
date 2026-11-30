@@ -13,8 +13,8 @@
 // 使いどころ: 日記アプリ、物語の導入、ポートフォリオの章立てなど、ページをめくって世界が立ち上がる感じを出したい場面。
 // タグ: pop-up-book, paper, fold, papercraft, cut-paper, 3d
 // サイズ: 539x208 px · 1周: 6.4 s
-// 依存する共通コード: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
-// 動く見本: https://sadjjk.github.io/motion-prompt-zh/?lang=ja#2-142
+// 依存する共通コード: https://motion.sadjjk.cn/api/v1/kit/webfx.js
+// 動く見本: https://motion.sadjjk.cn/?lang=ja#2-142
 //
 // cells[i](k, w, h, u) … k = CanvasRenderingContext2D（呼ぶ側でクリアと save/restore 済み）、w・h = サイズ、u = 秒（0 以上 1周 未満）。u だけで絵が決まる。
 // ここからこの効果のコード。CELLS や定数・補助関数は依存する共通コードにある。
@@ -77,8 +77,8 @@ CELLS[43] = (k, w, h, u) => {
         // 封面：手写体书名 + 一座小房子
         const o = cam.P(F(0, 0)), ax = cam.P(F(1, 0)), ay = cam.P(F(0, 1));
         k.save(); k.transform((ax[0] - o[0]) / 100, (ax[1] - o[1]) / 100, -(ay[0] - o[0]) / 100, -(ay[1] - o[1]) / 100, o[0], o[1]);
-        // 书名用原作的 Caveat 手写体（随包附带），不用斜体；用深棕色，像印在卡纸上
-        k.font = "700 24px Caveat, 'Bradley Hand', 'Segoe Print', cursive";
+        // 书名用系统手写字体（不随包带字体文件，AGENTS.md「字体改用系统字体栈」），不用斜体；用深棕色，像印在卡纸上
+        k.font = "700 24px 'Bradley Hand', 'Segoe Print', cursive";
         k.fillStyle = UNF_TITLE; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('unfold', 50, -66);
         k.restore();
         const house = [F(0.38, 0.2), F(0.62, 0.2), F(0.62, 0.36), F(0.5, 0.47), F(0.38, 0.36)];

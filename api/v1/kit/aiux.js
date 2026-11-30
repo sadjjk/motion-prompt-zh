@@ -3,7 +3,7 @@
 // Also: MIT License (c) 2026 Sam Asante · https://glass.samasante.com (#1-197)
 //
 // Kit for pack "aiux" (Glow & liquid / グロー・リキッド): the constants and helpers its elements share.
-// Elements #1 096 · 098–101 · 114 · 146–148 · 164 · 167–175 · 197 · 539x208 px · cycle 4.8 s. Element code: https://sadjjk.github.io/motion-prompt-zh/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
+// Elements #1 096 · 098–101 · 114 · 146–148 · 164 · 167–175 · 197 · 539x208 px · cycle 4.8 s. Element code: https://motion.sadjjk.cn/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
 //
 // Run one element standalone in a browser:
 //   1. paste this file into a <script>,

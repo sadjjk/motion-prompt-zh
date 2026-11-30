@@ -13,8 +13,8 @@
 // When to use it: Use it for journal apps, story intros or chapter openers in a portfolio, where turning a page should feel like a world standing up.
 // Tags: pop-up-book, paper, fold, papercraft, cut-paper, 3d
 // Size: 539x208 px · Cycle: 6.4 s
-// Shared code it depends on: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/webfx.js
-// Live demo: https://sadjjk.github.io/motion-prompt-zh/?lang=en#2-142
+// Shared code it depends on: https://motion.sadjjk.cn/api/v1/kit/webfx.js
+// Live demo: https://motion.sadjjk.cn/?lang=en#2-142
 //
 // cells[i](k, w, h, u): k = CanvasRenderingContext2D (already cleared and wrapped in save/restore by the caller), w,h = size, u = seconds in [0, cycle). The picture depends only on u.
 // The code of this effect starts here. CELLS, constants and helpers live in the shared code it depends on.
@@ -77,8 +77,8 @@ CELLS[43] = (k, w, h, u) => {
         // 封面：手写体书名 + 一座小房子
         const o = cam.P(F(0, 0)), ax = cam.P(F(1, 0)), ay = cam.P(F(0, 1));
         k.save(); k.transform((ax[0] - o[0]) / 100, (ax[1] - o[1]) / 100, -(ay[0] - o[0]) / 100, -(ay[1] - o[1]) / 100, o[0], o[1]);
-        // 书名用原作的 Caveat 手写体（随包附带），不用斜体；用深棕色，像印在卡纸上
-        k.font = "700 24px Caveat, 'Bradley Hand', 'Segoe Print', cursive";
+        // 书名用系统手写字体（不随包带字体文件，AGENTS.md「字体改用系统字体栈」），不用斜体；用深棕色，像印在卡纸上
+        k.font = "700 24px 'Bradley Hand', 'Segoe Print', cursive";
         k.fillStyle = UNF_TITLE; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('unfold', 50, -66);
         k.restore();
         const house = [F(0.38, 0.2), F(0.62, 0.2), F(0.62, 0.36), F(0.5, 0.47), F(0.38, 0.36)];

@@ -11,8 +11,8 @@
 // 使いどころ: 手描き風のイラスト・アイコン・文字に。止まった絵にも、手で描いたような生きた感じを出したいとき。
 // タグ: line-boil, boil, hand-drawn, wobble, jitter, sketch, frame-by-frame
 // サイズ: 539x208 px · 1周: 4.7 s
-// 依存する共通コード: https://sadjjk.github.io/motion-prompt-zh/api/v1/kit/motion2.js
-// 動く見本: https://sadjjk.github.io/motion-prompt-zh/?lang=ja#2-018
+// 依存する共通コード: https://motion.sadjjk.cn/api/v1/kit/motion2.js
+// 動く見本: https://motion.sadjjk.cn/?lang=ja#2-018
 //
 // cells[i](k, w, h, u) … k = CanvasRenderingContext2D（呼ぶ側でクリアと save/restore 済み）、w・h = サイズ、u = 秒（0 以上 1周 未満）。u だけで絵が決まる。
 // ここからこの効果のコード。CELLS や定数・補助関数は依存する共通コードにある。

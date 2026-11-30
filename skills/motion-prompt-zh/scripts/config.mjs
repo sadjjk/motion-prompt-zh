@@ -11,6 +11,8 @@ export function resolveConfig(input) {
   return {
     ...input, site: site.href, skillName: 'motion-prompt-zh',
     apiBase: cleanBase(input.apiBase || new URL('api/v1', site).href),
+    // Optional second source between the main site and rawApiBase; no default, so forks without it keep two sources.
+    ...(input.fallbackApiBase ? { fallbackApiBase: cleanBase(input.fallbackApiBase) } : {}),
     rawApiBase: cleanBase(input.rawApiBase || `https://raw.githubusercontent.com/${input.owner}/${input.repository}/${input.branch}/api/v1`),
   };
 }

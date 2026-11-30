@@ -5,7 +5,7 @@
 // Also: MIT License (c) 2026 holo-card-3d contributors · https://github.com/deepslit/holo-card-3d (#1 254–259)
 //
 // Kit for pack "uxmotion" (Interaction & data motion / インタラクションとデータの動き): the constants and helpers its elements share.
-// Elements #1 068–077 · 087 · 091–095 · 097 · 124–135 · 140–142 · 149–158 · 160–161 · 165–166 · 176–196 · 231–259 · 539x208 px · cycle 6.4 s. Element code: https://sadjjk.github.io/motion-prompt-zh/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
+// Elements #1 068–077 · 087 · 091–095 · 097 · 124–135 · 140–142 · 149–158 · 160–161 · 165–166 · 176–196 · 231–259 · 539x208 px · cycle 6.4 s. Element code: https://motion.sadjjk.cn/api/v1/zh-Hans/e/<id>.txt (or /en/, /ja/).
 //
 // Run one element standalone in a browser:
 //   1. paste this file into a <script>,
