@@ -294,6 +294,43 @@
     function fail() { ready[p.pack] = 'failed'; tiles.forEach(function (tl) { if (tl.el.pack === p.pack) breakTile(tl); }); }
     document.head.appendChild(s);
   }
+  // 首页先读精简目录 catalog-lite.js（无 summary / tags / aliases 等，tools/build.mjs LATER_FIELDS）画网格；
+  // 空闲时、开始搜索或打开详情时再读完整 catalog.js，把缺的字段补进同一批元素对象
+  var fullReady = !CAT.lite, fullP = null;
+  function wantFull() {
+    if (fullReady) return Promise.resolve();
+    if (!fullP) fullP = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = 'assets/catalog.js?v=' + CAT.version;
+      s.onload = function () {
+        var full = window.MP_CATALOG; window.MP_CATALOG = CAT;
+        if (!full || !full.elements) { fullP = null; return reject(new Error('catalog')); }
+        full.elements.forEach(function (f) {
+          var el = elBy[f.id]; if (!el) return;
+          for (var k in f) if (!(k in el)) el[k] = f[k];
+          el._hay = null;
+        });
+        fullReady = true; resolve();
+        if (state.q) applyFilter();
+        var de = detail.el; // 详情已打开：只补简介与标签，不重置动画
+        if (de && dlg.open) {
+          $('#d-summary').textContent = de.summary ? de.summary[state.lang] : '';
+          var tg = $('#d-tags'); tg.textContent = '';
+          (de.tags || []).forEach(function (s) { tg.appendChild(h('li', { text: s })); });
+        }
+      };
+      s.onerror = function () { fullP = null; reject(new Error('catalog')); };
+      document.head.appendChild(s);
+    });
+    return fullP;
+  }
+  // 按需加载：卡片快进入视口或打开详情时才下载它的 pack。18 个 pack 共约 2.9 MB，首屏通常只用到 1–3 个
+  var loading = {}; // pack -> true（已发起，成功与否看 ready）
+  function want(pack) {
+    if (loading[pack] || !packBy[pack]) return;
+    loading[pack] = true;
+    loadPack(packBy[pack]);
+  }
 
   // ------------------------------------------------------------------ drawing
   var tiles = [];        // { el, a, canvas, ctx, visible, dirty, offset, broken }
@@ -358,7 +395,7 @@
       var tl = en.target._tile;
       if (!tl) return;
       tl.visible = en.isIntersecting;
-      if (tl.visible) tl.dirty = true;
+      if (tl.visible) { tl.dirty = true; want(tl.el.pack); }
     });
   }, { rootMargin: '120px 0px' }) : null;
 
@@ -640,6 +677,7 @@
   // 打开详情时按款读取 api/v1/d/<id>.json 并缓存；旧版 catalog.js 仍带这些字段时直接用（线上缓存新旧混用也能显示）
   var detailCache = {};
   function fetchDetail(el) {
+    if (!fullReady) return wantFull().then(function () { return fetchDetail(el); }); // 提示词要用 license 等字段
     if (el.spec) return Promise.resolve(el);
     if (!detailCache[el.id]) {
       detailCache[el.id] = fetch('api/v1/d/' + el.id + '.json').then(function (r) {
@@ -676,14 +714,15 @@
     $('#d-sub').textContent = nm.sub + ' · ' + t('size', { w: el.width, h: el.height, c: el.cycle });
     var mean = $('#d-meaning'), ask = $('#d-ask'), askH = $('#d-ask-h');
     mean.textContent = el.meaning ? el.meaning[lang] || el.meaning.en || '' : ''; mean.hidden = !mean.textContent;
-    $('#d-summary').textContent = el.summary[lang];
+    $('#d-summary').textContent = el.summary ? el.summary[lang] : ''; // 精简目录下先空着，完整目录到了会重填
+    if (!fullReady) wantFull().catch(function () {});
     // 长文案与提示词等详情文件到了再填；先清掉上一款的内容
     ask.textContent = ''; ask.hidden = askH.hidden = true;
     $('#d-spec').textContent = '';
     $('#d-use').textContent = $('#d-prompt').textContent = t('codeLoading');
     $('#d-copy-prompt').disabled = true;
     var tags = $('#d-tags'); tags.textContent = '';
-    el.tags.forEach(function (s) { tags.appendChild(h('li', { text: s })); });
+    (el.tags || []).forEach(function (s) { tags.appendChild(h('li', { text: s })); });
     fetchDetail(el).then(function (full) {
       if (detail.el !== el || state.lang !== lang) return; // 已切到别的款或语言：丢弃迟到的结果
       fillLong(full, lang, x, p);
@@ -724,6 +763,7 @@
   function openDetail(id) {
     var el = elBy[id];
     if (!el) return closeDetail(true);
+    want(el.pack); // 直接打开 #id 或在详情里翻页时，这款的 pack 可能还没加载
     var first = !dlg.open;
     state.open = id;
     fillDetail(el);
@@ -1031,7 +1071,8 @@
   $('#d-play').addEventListener('click', togglePlay);
 
   var q = $('#q');
-  q.addEventListener('input', function () { state.q = q.value.trim(); applyFilter(); });
+  q.addEventListener('input', function () { state.q = q.value.trim(); applyFilter(); wantFull().catch(function () {}); });
+  q.addEventListener('focus', function () { wantFull().catch(function () {}); }, { once: true });
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== '/' || ev.metaKey || ev.ctrlKey || ev.altKey || dlg.open) return;
     var tag = document.activeElement && document.activeElement.tagName;
@@ -1046,7 +1087,19 @@
   buildChips();
   buildGrid();
   renderTray();
-  CAT.packs.forEach(loadPack);
+  if (!io) CAT.packs.forEach(function (p) { want(p.pack); }); // 没有 IntersectionObserver：卡片全算可见，只能全部加载
+  else { // 首屏的 pack 立即发起，不等 IntersectionObserver 第一次回调；范围同它的 rootMargin
+    var vh = window.innerHeight + 120;
+    tiles.forEach(function (tl) {
+      var r = tl.a.getBoundingClientRect();
+      if (r.width && r.bottom > -120 && r.top < vh) { tl.visible = true; want(tl.el.pack); }
+    });
+    // 首屏画完、页面空闲后再补齐其余 pack，快速滚动和搜索时不必等下载
+    addEventListener('load', function () {
+      var idle = window.requestIdleCallback || function (f) { setTimeout(f, 1500); };
+      idle(function () { wantFull().catch(function () {}); CAT.packs.forEach(function (p) { want(p.pack); }); }, { timeout: 4000 });
+    });
+  }
   requestAnimationFrame(frame);
   syncFromHash();
   if ((state.cb || state.group !== 'all') && !hashId()) $('#gallery').scrollIntoView({ block: 'start' }); // opened by an agent: go straight to the samples

@@ -2,7 +2,7 @@
 
 # Names
 
-636 names · Languages: [日本語](README.ja.md) / [简体中文](README.zh-Hans.md)
+646 names · Languages: [日本語](README.ja.md) / [简体中文](README.zh-Hans.md)
 
 Find the name, then say it to your AI. Add how long, how strong and what moves, and the result gets closer to what you had in mind. Each number opens the moving sample in the gallery.
 
@@ -56,6 +56,7 @@ Find the name, then say it to your AI. Add how long, how strong and what moves, 
 | 4 Visual styles | Animation styles | Space & material | 11 | #4 005–008 · 031 · 047–049 · 086–088 |
 | 4 Visual styles | Animation styles | Media & genres | 13 | #4 009–011 · 050–053 · 065–068 · 085 · 090 |
 | 4 Visual styles | Animation styles | Diagrams & boards | 6 | #4 040–044 · 089 |
+| 4 Visual styles | Animation styles | Storybook & fantasy | 10 | #4 107–116 |
 | 4 Visual styles | Art movements | Ancient & medieval | 5 | #4 091–095 |
 | 4 Visual styles | Art movements | Modern & postmodern | 11 | #4 012–015 · 032 · 054–055 · 096–099 |
 | 4 Visual styles | Art movements | Digital & retro | 7 | #4 016–019 · 056–058 |
@@ -903,6 +904,21 @@ Find the name, then say it to your AI. Add how long, how strong and what moves, 
 | [#4-043](https://motion.sadjjk.cn/#4-043) | **Metro map** | An explainer that grows a metro line drawn only at 0°, 45° and 90°, station by station, to walk through a route or a sequence of steps | Make a 6-second metro map clip: a red Line 1 grows station by station, one station is closed, a yellow branch appears at the interchange, and a train runs to the end. |
 | [#4-044](https://motion.sadjjk.cn/#4-044) | **Isotype chart** | A pictogram chart that compares amounts by repeating same-size icons, so viewers can count instead of reading bars | Make a 6-second isotype clip: stamp rows of person icons for daily metro riders in three cities and turn the largest row red. |
 | [#4-089](https://motion.sadjjk.cn/#4-089) | **Circuit board** | On a green board, bundles of parallel traces gather onto a copper bar, pale cyan light flows down a wide channel and LEDs light up in turn, showing where data or power flows as a circuit-board diagram | Turn this flow into a circuit board: two bundles of parallel traces gather onto a copper bar in the middle, pale cyan light flows down a wide channel, and two rows of LEDs light up in turn. Add two-line Chinese and English silkscreen labels. |
+
+#### Storybook & fantasy · #4 107–116
+
+| # | Name | What it is | How to ask an AI |
+|---|---|---|---|
+| [#4-107](https://motion.sadjjk.cn/#4-107) | **Felt & fabric stop-motion** | Fuzzy wool felt, coiled yarn hair, visible running stitches and shallow macro depth of field, like a handcrafted tabletop puppet film | Render this scene as a wool-felt and fabric puppet miniature: give the felt cape visible white stitches, coiled blue yarn hair, a fluffy wool cloud and shallow macro depth of field. |
+| [#4-108](https://motion.sadjjk.cn/#4-108) | **Avant-garde graphic silhouette** | Razor-edged geometric shapes, extreme scale contrast, dry-brush screenprint grain and fiery warm skies pitted against deep indigo silhouettes | Style this confrontation as an avant-garde screenprint illustration: fill the upper sky with a colossal indigo raven of dry-brushed geometric blades looming over a tiny lantern-bearing traveller in a folk-patterned yellow cape. |
+| [#4-109](https://motion.sadjjk.cn/#4-109) | **Bioluminescent night forest** | Deep nocturnal forest mist, folded aurora curtains and subsurface-lit mushrooms and violet flora mirrored in a cascading woodland stream | Paint this woodland as a bioluminescent night fantasy: frame a misty blue forest with ancient moss-draped trees, ripple green aurora ribbons overhead, pulse purple-cyan glowing mushrooms and flora along a stream, and place a luminous stag on a distant crag. |
+| [#4-110](https://motion.sadjjk.cn/#4-110) | **Eastern geometric epic** | Faceted celadon karst peaks in rose-gold morning haze and a mirror-clear shallow ford reflecting a marching caravan toward a monumental fortress gate | Compose this journey in an Eastern geometric epic style: faceted celadon karst mountains with twin waterfalls in rose-gold dawn mist, a grand double-eaved gate flanked by peach blossoms, and a mounted traveller with a red-banner caravan wading across a reflective shallow stream. |
+| [#4-111](https://motion.sadjjk.cn/#4-111) | **Gold-leaf mineral pigment** | Crushed gold-leaf fan leaf with anisotropic mica shimmer, delicate coloured-pencil profile linework and ultramarine irises layered on fibrous washi paper | Illustrate this portrait in a gold-leaf mineral pigment style: place a crushed-gold fan screen behind a profile girl wearing a white camellia and lapis tassels as she looks up at a swooping swallow, framed by swaying ultramarine irises and drifting gold dust. |
+| [#4-112](https://motion.sadjjk.cn/#4-112) | **Celtic knotwork animation** | Interlace stone reliefs, double-line scroll waves and luminous totemic beasts woven into a toothy emerald-and-gold watercolour headland | Paint this coastal myth as a Celtic knotwork watercolour animation: frame a red-haired girl in a gold-embroidered cloak and a white seal beside a spiral-carved standing stone as they watch a glowing knotwork stag leap across a starry sky above scroll-patterned waves. |
+| [#4-113](https://motion.sadjjk.cn/#4-113) | **Retro Eastern cel animation** | Supple iron-wire ink outlines, flat cel-shaded colour planes and warm 35 mm sunset halation evoking classic 1980s East Asian animation | Render this autumn dusk as a retro Eastern cel animation frame: warm sunbeams slanting through a wooden lattice window onto a classical lady twirling a red maple leaf by a lakeside railing, with billowing silk ribbons and soft 35 mm film halation. |
+| [#4-114](https://motion.sadjjk.cn/#4-114) | **Cyan-blue gongbi moonnight** | Woven antique silk grain, low-contrast misty slate-blue washes, hairline brushwork and translucent folded gauze ribbons under a veiled moon | Paint this moonlit lake in a cyan-blue Song gongbi style: a slender lady in pale silk looking back from a carved stone bridge while long translucent gauze ribbons billow across misty water, framed by weeping willows, pink lotuses and gliding egrets. |
+| [#4-115](https://motion.sadjjk.cn/#4-115) | **Backlit impasto storybook** | Cool teal forest shadows pierced by golden volumetric sunbeams, chunky gouache-impasto brushwork and glowing backlit rim fur | Illustrate this encounter as a backlit impasto picture book spread: on a mossy root bridge under forest sunbeams, a bun-haired girl holds out a glowing flower-bud lantern toward a giant white flower-antlered stag whose rim fur shimmers gold. |
+| [#4-116](https://motion.sadjjk.cn/#4-116) | **Botanical gouache fairy tale** | High-chroma opaque gouache greens, towering summer cumulus clouds and sun-dappled wildflower meadows brushed with lively wind | Paint this summer hillside as a botanical gouache fairy tale: under towering cumulus clouds and a mossy oak canopy, a silver-haired girl hugging her knees and a white cat watch a circling swallowtail butterfly while wind ripples her blue polka-dot ribbons and meadow flowers. |
 
 ### Art movements
 

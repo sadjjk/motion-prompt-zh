@@ -772,6 +772,15 @@ wrapping paper and a satin bow, with rising motes, falling petals, hearts on a t
 under this repository's MIT License © 2026 sadjjk. If you made either page and want credit, a change or a removal,
 use the [issue form](https://github.com/sadjjk/motion-prompt-zh/issues/new?template=3-removal.yml).
 
+## Frame Atlas by Hailey (pack `storystyles`)
+
+The elements in `packs/storystyles/` (`#4 107–116`) take their visual-style ideas from
+[Frame Atlas](https://github.com/lhlGitHub/frame-atlas) ([site](https://lhlgithub.github.io/frame-atlas/))
+by Hailey (`@HaileyAILabs`). That repository states no open-source license, so none of its code, sample
+images or prompt text is copied; every scene composition, offscreen shader, Canvas 2D drawing and
+trilingual specification is written independently for this repository under this repository's
+MIT License © 2026 sadjjk.
+
 ## Posts shown on the examples page
 
 The examples page (`found.html`) lists posts and articles by other people on X, Xiaohongshu, WeChat

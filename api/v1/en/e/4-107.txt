@@ -1,0 +1,503 @@
+// Motion Prompt #4-107 · MIT License (c) 2026 sadjjk · https://github.com/lhlGitHub/frame-atlas
+//
+// Felt & fabric stop-motion / フェルトと布のコマ撮り
+// Category: Visual styles / Animation styles / Storybook & fantasy
+// What happens: A wool-felt girl on a wooden ladder cradles a breathing wool raincloud by an open blue window; wind ripples her yarn curls and stitched red cape as glass raindrops fall.
+// Motion spec:
+//   - 539 × 208 stage with a 3D SDF raymarched wool-felt puppet on a wooden ladder before a sunlit blue window frame and a swaying hanging flower basket.
+//   - Over the 6.4 s cycle, a draft blows 8 ultramarine yarn curls and the stitched rust-red felt cape in travelling waves while her hands cradle a breathing wool raincloud.
+//   - 4 refractive glass raindrops detach in staggered phases from threads under the cloud, stretching as they accelerate downward.
+//   - All harmonic sway, cloud drift, eye blink and raindrop phases close cleanly between 0 s and 6.4 s for a seamless loop.
+// When to use it: Warm handcrafted storytelling, fairy-tale intros, cosy brand hero scenes or children's book adaptations.
+// Tags: stop-motion, felt, fabric, puppet, craft, miniature, storybook
+// Size: 539x208 px · Cycle: 6.4 s
+// Shared code it depends on: https://motion.sadjjk.cn/api/v1/kit/storystyles.js
+// Live demo: https://motion.sadjjk.cn/?lang=en#4-107
+//
+// cells[i](k, w, h, u): k = CanvasRenderingContext2D (already cleared and wrapped in save/restore by the caller), w,h = size, u = seconds in [0, cycle). The picture depends only on u.
+// The code of this effect starts here. CELLS, constants and helpers live in the shared code it depends on.
+
+// @element 01
+// 01 毛毡布艺定格（★ 极限标杆）：WebGL2 3D SDF 微距毛毡木偶雕塑（倾身托云、穿堂风吹毛线卷发与斗篷、4 颗循环滴落玻璃雨滴）+ 浅景深木窗流云吊篮摇曳
+{
+  const FELT_FRAG = `#version 300 es
+precision highp float;
+out vec4 fragColor;
+uniform vec2 u_res;
+uniform float u_phase, u_lift, u_sway, u_arm, u_headPitch, u_blink;
+float hash13(vec3 p3){p3=fract(p3*0.1031);p3+=dot(p3,p3.zyx+31.32);return fract((p3.x+p3.y)*p3.z);}
+float noise3(vec3 x){
+vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);
+return mix(mix(mix(hash13(i),hash13(i+vec3(1,0,0)),f.x),mix(hash13(i+vec3(0,1,0)),hash13(i+vec3(1,1,0)),f.x),f.y),
+           mix(mix(hash13(i+vec3(0,0,1)),hash13(i+vec3(1,0,1)),f.x),mix(hash13(i+vec3(0,1,1)),hash13(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
+float fbm3(vec3 p){float v=0.0,a=0.5;for(int i=0;i<4;i++){v+=a*noise3(p);p=p*2.04+1.7;a*=0.5;}return v;}
+float smin(float a,float b,float k){float h=clamp(0.5+0.5*(b-a)/k,0.0,1.0);return mix(b,a,h)-k*h*(1.0-h);}
+float smax(float a,float b,float k){return -smin(-a,-b,k);}
+mat2 rot2(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float sdCapsule(vec3 p,vec3 a,vec3 b,float r){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0);return length(pa-ba*h)-r;}
+float sdEllipsoid(vec3 p,vec3 r){float k0=length(p/r),k1=length(p/(r*r));return k0*(k0-1.0)/max(k1,1e-4);}
+float sdRoundCone(vec3 p,vec3 a,vec3 b,float r1,float r2){
+vec3 ba=b-a;float l2=dot(ba,ba),rr=r1-r2,a2=l2-rr*rr,il2=1.0/l2;
+vec3 pa=p-a;float y=dot(pa,ba),z=y-l2;vec3 x=pa*l2-ba*y;
+float x2=dot(x,x),y2=y*y*l2,z2=z*z*l2,k=sign(rr)*rr*rr*x2;
+if(sign(z)*a2*z2>k)return sqrt(x2+z2)*il2-r2;
+if(sign(y)*a2*y2<k)return sqrt(x2+y2)*il2-r1;
+return(sqrt(x2*a2*il2)+y*rr)*il2-r1;
+}
+float sdBox(vec3 p,vec3 b,float r){vec3 q=abs(p)-b;return length(max(q,0.0))+min(max(q.x,max(q.y,q.z)),0.0)-r;}
+float sdYarnCurl(vec3 p,vec3 A,vec3 B,vec3 C,float r0,float r1,float freq,float ph){
+float bestD=1e5;vec3 prev=A;
+float tw=sin(u_phase*2.0-ph)*0.45;
+for(int i=1;i<=7;i++){
+  float t=float(i)/7.0,it=1.0-t;vec3 cur=it*it*A+2.0*it*t*B+t*t*C;
+  float ang=t*freq+ph+tw,amp=0.054*sin(t*3.14159);
+  cur+=vec3(cos(ang)*amp,sin(ang)*amp,sin(ang*0.7+1.0)*amp*0.8);
+  vec3 pa=p-prev,ba=cur-prev;float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0);
+  float th=(float(i-1)+h)/7.0,r=mix(r0,r1,th)*(0.90+0.16*sin(th*28.0+ph));
+  bestD=min(bestD,length(pa-ba*h)-r);prev=cur;
+}
+return bestD;
+}
+vec2 opU(vec2 a,vec2 b){return a.x<b.x?a:b;}
+vec3 toPuppet(vec3 p){vec3 q=p;q.y-=u_lift;q.xy=rot2(-u_sway)*(q.xy-vec2(-0.22,-0.46))+vec2(-0.22,-0.46);return q;}
+vec3 toHead(vec3 q){
+vec3 hp=q-vec3(-0.23,0.145,0.06);
+float yaw=0.38+0.065*sin(u_phase+0.5),c=cos(yaw),s=sin(yaw);
+hp.xz=mat2(c,s,-s,c)*hp.xz;hp.yz=rot2(u_headPitch)*hp.yz;return hp;
+}
+vec3 cloudPos(){return vec3(0.112+0.018*cos(u_phase),0.040+u_arm*0.95,0.115);}
+vec3 wB(float o){float s=sin(u_phase*2.0-o),c=cos(u_phase*2.0-o);return vec3(-0.024*(0.5+0.5*c),0.038*s,0.014*c);}
+vec3 wC(float o){float s=sin(u_phase*2.0-o-0.6),c=cos(u_phase*2.0-o-0.6);return vec3(-0.052*(0.5+0.5*c),0.082*s,0.026*c);}
+vec3 mapFuzzTargets(vec3 p){
+vec3 q=toPuppet(p),hp=toHead(q),hr=q-vec3(-0.23,0.145,0.06);
+float dHair=sdEllipsoid(hp-vec3(-0.03,0.045,-0.055),vec3(0.195,0.195,0.175));
+dHair=smax(dHair,-(sdEllipsoid(hp-vec3(0.01,-0.025,0.085),vec3(0.148,0.156,0.145))),0.018);
+dHair=smin(dHair,sdYarnCurl(hr,vec3(-0.03,0.17,0.03),vec3(-0.24,0.25,0.05)+wB(0.0),vec3(-0.49,0.08,0.02)+wC(0.0),0.052,0.038,19.0,0.4),0.022);
+dHair=smin(dHair,sdYarnCurl(hr,vec3(0.02,0.18,0.00),vec3(-0.16,0.29,0.00)+wB(0.7),vec3(-0.41,0.19,-0.02)+wC(0.7),0.048,0.034,21.0,1.8),0.022);
+dHair=smin(dHair,sdYarnCurl(hr,vec3(-0.09,0.11,0.08),vec3(-0.31,0.12,0.10)+wB(1.3),vec3(-0.53,-0.03,0.05)+wC(1.3),0.054,0.040,18.0,3.1),0.022);
+dHair=smin(dHair,sdYarnCurl(hr,vec3(-0.10,0.02,0.10),vec3(-0.29,-0.02,0.12)+wB(2.0),vec3(-0.46,-0.15,0.07)+wC(2.0),0.052,0.038,19.0,4.3),0.022);
+dHair=smin(dHair,sdYarnCurl(hr,vec3(-0.05,0.13,0.10),vec3(-0.19,0.05,0.14)+wB(2.6),vec3(-0.32,-0.13,0.11)+wC(2.6),0.046,0.035,17.0,5.4),0.020);
+dHair=smin(dHair,sdYarnCurl(hr,vec3(-0.12,-0.04,0.05),vec3(-0.26,-0.12,0.06)+wB(3.2),vec3(-0.35,-0.21,0.04)+wC(3.2),0.048,0.036,16.0,2.1),0.022);
+dHair=smin(dHair,sdYarnCurl(hr,vec3(-0.02,0.18,0.08),vec3(0.08,0.20,0.07)+wB(1.0)*0.4,vec3(0.16,0.14,0.02)+wC(1.0)*0.35,0.044,0.034,16.0,0.9),0.020);
+dHair=smin(dHair,sdYarnCurl(hr,vec3(0.07,0.15,-0.02),vec3(0.19,0.11,-0.03)+wB(1.8)*0.45,vec3(0.24,-0.04,-0.04)+wC(1.8)*0.4,0.048,0.036,18.0,2.7),0.020);
+vec3 cl=q-cloudPos();
+float pf=0.007*sin(u_phase*2.0),pf2=0.006*cos(u_phase*2.0);
+float dCloud=length(cl)-(0.122+pf);
+dCloud=smin(dCloud,length(cl-vec3(-0.138,0.008,0.028))-(0.090-pf2),0.024);
+dCloud=smin(dCloud,length(cl-vec3(-0.072,0.082+pf*0.6,0.022))-(0.092+pf2),0.024);
+dCloud=smin(dCloud,length(cl-vec3(0.038,0.094-pf2*0.6,0.018))-(0.096+pf),0.024);
+dCloud=smin(dCloud,length(cl-vec3(0.138,0.018,0.022))-(0.088-pf),0.024);
+dCloud=smin(dCloud,length(cl-vec3(0.088,-0.062,0.025))-(0.082+pf2),0.024);
+dCloud=smin(dCloud,length(cl-vec3(-0.042,-0.068,0.038))-(0.084-pf2),0.024);
+dCloud=smin(dCloud,length(cl-vec3(0.012,0.016,0.060))-(0.080+pf*0.5),0.022);
+dCloud=smin(dCloud,length(cl-vec3(-0.082,0.022,0.054))-0.072,0.022);
+dCloud=smin(dCloud,length(cl-vec3(0.088,0.042,0.048))-0.072,0.022);
+return vec3(dHair,dCloud,1.0);
+}
+vec2 evalCape(vec3 q){
+vec3 rel=q-vec3(-0.22,-0.01,0.02),cp=rel;cp.xy=rot2(-0.68)*cp.xy;float len=-cp.y;
+float billow=max(len,0.0)*0.075*(0.35+0.65*sin(u_phase*2.0-len*3.2));
+cp.x+=billow;
+float rad=0.075+pow(max(len,0.0),0.85)*0.56+0.030*sin(cp.x*15.0+len*6.0-u_phase*2.0);
+float shellR=length(vec2(cp.x*0.86,cp.z-0.024*sin(cp.x*13.0-u_phase*2.0)));
+float dShell=abs(shellR-rad)-0.019,hemLimit=0.50+0.034*cos(cp.x*9.0-u_phase*2.0);
+dShell=smax(dShell,-(len-0.01),0.035);dShell=smax(dShell,len-hemLimit,0.018);
+float openCut=(cp.x-0.11-len*0.22)*0.86-(cp.z-0.04)*0.35;
+dShell=smax(dShell,openCut,0.016);
+float dCollar=sdCapsule(q,vec3(-0.34,-0.04,0.10),vec3(-0.18,-0.02,0.14),0.030);
+float dCape=smin(dShell,dCollar,0.018);
+vec3 pk=cp-vec3(-0.02,-0.28,rad-0.005);pk.xy=rot2(0.18)*pk.xy;
+dCape=smin(dCape,sdBox(pk,vec3(0.068,0.024,0.012),0.008),0.006);
+vec3 slA=vec3(-0.24,-0.095,0.12),slB=vec3(-0.005,-0.026+u_arm*0.60,0.224),wrB=vec3(0.10,0.010+u_arm*0.92,0.26);
+float dSleeve=sdRoundCone(q,slA,slB,0.072,0.064);
+dSleeve=smax(dSleeve,-sdCapsule(q,slB,wrB,0.048),0.008);
+dCape=smin(dCape,dSleeve,0.020);
+float stitch=0.0;
+if(cp.z>-0.02){
+  float dHem=abs(len-(hemLimit-0.026)),dFront=abs(openCut+0.026);
+  if(dHem<0.0075&&mod(atan(cp.x,cp.z)*rad+2.0,0.038)<0.020)stitch=1.0;
+  if(dFront<0.0075&&len>0.05&&len<hemLimit-0.02&&mod(len,0.036)<0.019)stitch=1.0;
+  if(abs(abs(pk.x)-0.058)<0.006&&abs(pk.y)<0.020&&mod(pk.y+0.5,0.024)<0.013)stitch=1.0;
+  if(abs(pk.y+0.016)<0.006&&abs(pk.x)<0.058&&mod(pk.x+0.5,0.026)<0.014)stitch=1.0;
+}
+vec3 slVec=slB-slA;float slLen=length(slVec),slT=dot(q-slA,slVec/slLen);
+if(abs(slT-(slLen-0.024))<0.007&&length(q-slB)<0.078){
+  vec3 radial=q-slB;
+  if(mod(atan(radial.y,radial.z)+6.28,0.42)<0.22)stitch=1.0;
+}
+return vec2(dCape-stitch*0.0025,stitch>0.5?4.0:3.0);
+}
+vec2 mapScene(vec3 p){
+vec3 q=toPuppet(p),hp=toHead(q);
+float dHead=sdEllipsoid(hp,vec3(0.156,0.168,0.154));
+dHead=smin(dHead,length(hp-vec3(-0.068,-0.048,0.095))-0.078,0.048);
+dHead=smin(dHead,length(hp-vec3(0.075,-0.048,0.085))-0.074,0.048);
+dHead=smin(dHead,sdCapsule(hp,vec3(0.0,-0.14,-0.01),vec3(-0.01,-0.25,-0.01),0.052),0.025);
+vec3 eL=hp-vec3(-0.058,0.022,0.122),eR=hp-vec3(0.066,0.024,0.116);
+dHead=smax(dHead,-(length(eL)-0.043),0.012);dHead=smax(dHead,-(length(eR)-0.040),0.012);
+dHead=smax(dHead,-(sdCapsule(hp,vec3(0.012,-0.068,0.132),vec3(0.015,-0.068,0.165),0.013)),0.007);
+dHead=smin(dHead,sdCapsule(hp,vec3(0.008,-0.006,0.138),vec3(0.014,0.002,0.174),0.023),0.014);
+vec2 res=vec2(dHead,1.0);
+res=opU(res,vec2(min(length(eL-vec3(0,0,-0.005))-0.040,length(eR-vec3(0,0,-0.005))-0.037),8.0));
+vec3 gaze=vec3(0.013+0.003*cos(u_phase),0.007+u_arm*0.065,0.015);
+float dPupil=min(sdEllipsoid((eL-gaze)*vec3(1,1.0/max(u_blink,0.15),1),vec3(0.024,0.027,0.019)),
+                 sdEllipsoid((eR-gaze)*vec3(1,1.0/max(u_blink,0.15),1),vec3(0.022,0.025,0.018)));
+res=opU(res,vec2(dPupil,9.0));
+float browLift=u_arm*0.045;
+res=opU(res,vec2(min(sdCapsule(hp,vec3(-0.088,0.086+browLift,0.112),vec3(-0.036,0.098+browLift,0.132),0.0062),
+                     sdCapsule(hp,vec3(0.042,0.098+browLift,0.128),vec3(0.092,0.084+browLift,0.106),0.0060)),10.0));
+res=opU(res,vec2(min(length(hp-vec3(-0.142,-0.068,0.045))-0.042,length(hp-vec3(0.142,-0.064,0.035))-0.040),5.0));
+vec3 fz=mapFuzzTargets(p);
+res=opU(res,vec2(fz.x,2.0));
+res=opU(res,evalCape(q));
+res=opU(res,vec2(sdEllipsoid(q-vec3(-0.27,-0.30,0.185),vec3(0.023,0.023,0.010)),10.0));
+float dSw=smin(sdRoundCone(q,vec3(-0.19,-0.10,0.05),vec3(-0.17,-0.27,0.07),0.085,0.095),
+               sdRoundCone(q,vec3(-0.012,-0.027+u_arm*0.58,0.226),vec3(0.058,0.000+u_arm*0.89,0.258),0.046,0.042),0.015);
+dSw=smax(dSw,-sdCapsule(q,vec3(0.052,-0.002+u_arm*0.88,0.258),vec3(0.090,0.013+u_arm*0.95,0.268),0.025),0.004);
+res=opU(res,vec2(dSw,5.0));
+float fold=0.012*sin(atan(q.x+0.28,q.z)*9.0+q.y*12.0);
+float dPants=smin(sdRoundCone(q,vec3(-0.28,-0.27,0.02),vec3(-0.42,-0.58,0.01),0.105,0.115),
+                  sdRoundCone(q,vec3(-0.17,-0.26,0.06),vec3(-0.24,-0.58,0.06),0.098,0.105),0.025)+fold;
+res=opU(res,vec2(dPants,7.0));
+float dLad=min(min(sdCapsule(p,vec3(-0.08,-0.56,-0.03),vec3(0.03,-0.14,-0.03),0.020),sdCapsule(p,vec3(0.04,-0.56,0.04),vec3(0.15,-0.14,0.04),0.020)),
+               min(sdCapsule(p,vec3(-0.05,-0.44,-0.03),vec3(0.07,-0.44,0.04),0.015),sdCapsule(p,vec3(0.00,-0.25,-0.03),vec3(0.12,-0.25,0.04),0.015)));
+res=opU(res,vec2(dLad,10.0));
+vec3 cCenter=cloudPos();
+vec3 hOrigin=vec3(0.084+0.016*cos(u_phase),0.011+u_arm*0.95,0.266);
+float dWrist=sdCapsule(q,vec3(0.052,-0.002+u_arm*0.88,0.256),hOrigin,0.021);
+vec3 hp2=q-hOrigin;
+hp2.xy=rot2(0.34+u_arm*0.35)*hp2.xy;
+hp2.xz=rot2(0.26)*hp2.xz;
+float flx=0.004*sin(u_phase*2.0);
+float dHand=smin(dWrist,sdEllipsoid(hp2-vec3(0.018,0.001,0.0),vec3(0.034,0.026,0.014)),0.009);
+// 对照 Ref 102 原画：手掌贴在云朵前腹外侧(z=0.266)，大拇指微张 26° 柔和伏贴，四根修长毛毡手指微弯包绕云面
+dHand=smin(dHand,sdRoundCone(hp2,vec3(0.008,0.015,0.003),vec3(0.036,0.031,0.002),0.0088,0.0076),0.005);
+dHand=smin(dHand,sdRoundCone(hp2,vec3(0.036,0.031,0.002),vec3(0.060,0.041+flx*0.5,-0.004),0.0076,0.0064),0.003);
+dHand=smin(dHand,sdRoundCone(hp2,vec3(0.036,0.016,0.002),vec3(0.066,0.020,0.000),0.0084,0.0074),0.004);
+dHand=smin(dHand,sdRoundCone(hp2,vec3(0.066,0.020,0.000),vec3(0.092-flx,0.021,-0.010-flx),0.0074,0.0062),0.003);
+dHand=smin(dHand,sdRoundCone(hp2,vec3(0.040,0.004,0.003),vec3(0.072,0.006,0.001),0.0086,0.0076),0.004);
+dHand=smin(dHand,sdRoundCone(hp2,vec3(0.072,0.006,0.001),vec3(0.100-flx,0.006,-0.011-flx),0.0076,0.0064),0.003);
+dHand=smin(dHand,sdRoundCone(hp2,vec3(0.038,-0.008,0.002),vec3(0.068,-0.009,0.000),0.0082,0.0072),0.004);
+dHand=smin(dHand,sdRoundCone(hp2,vec3(0.068,-0.009,0.000),vec3(0.093-flx,-0.011,-0.010-flx),0.0072,0.0060),0.003);
+dHand=smin(dHand,sdRoundCone(hp2,vec3(0.032,-0.018,0.000),vec3(0.056,-0.021,-0.002),0.0074,0.0064),0.004);
+dHand=smin(dHand,sdRoundCone(hp2,vec3(0.056,-0.021,-0.002),vec3(0.077-flx,-0.024,-0.010-flx),0.0064,0.0054),0.003);
+res=opU(res,vec2(dHand,1.0));
+float dCloud=smax(fz.y+0.011*(fbm3((q-cCenter)*24.0)-0.5),-(dHand-0.003),0.009);
+res=opU(res,vec2(dCloud,6.0));
+float dDrops=1e5;
+for(int k=0;k<4;k++){
+  float fk=float(k),dp=fract(u_phase/6.2831853+fk*0.25);
+  float sc=smoothstep(0.0,0.14,dp)*smoothstep(1.0,0.85,dp);
+  if(sc>0.04){
+    float fall=dp*dp*0.56;
+    vec3 dc=vec3(0.052+fk*0.064-dp*0.036,cCenter.y-0.082-fall,0.176+0.010*sin(fk*2.1));
+    dDrops=min(dDrops,sdRoundCone(q-dc,vec3(0,-0.015*sc,0),vec3(0,(0.024+0.012*dp)*sc,0),0.020*sc,0.004*sc));
+  }
+}
+res=opU(res,vec2(dDrops,11.0));
+return res;
+}
+vec3 calcNormal(vec3 p){vec2 e=vec2(0.0011,0.0);return normalize(vec3(mapScene(p+e.xyy).x-mapScene(p-e.xyy).x,mapScene(p+e.yxy).x-mapScene(p-e.yxy).x,mapScene(p+e.yyx).x-mapScene(p-e.yyx).x));}
+float calcAO(vec3 pos,vec3 nor){float occ=0.0,sca=1.0;for(int i=0;i<5;i++){float h=0.010+0.028*float(i);occ+=(h-mapScene(pos+h*nor).x)*sca;sca*=0.72;}return clamp(1.0-3.8*occ,0.06,1.0);}
+float calcSoftShadow(vec3 ro,vec3 rd){float res=1.0,t=0.016;for(int i=0;i<16;i++){float h=mapScene(ro+rd*t).x;res=min(res,6.8*h/t);t+=clamp(h,0.012,0.085);if(res<0.02||t>1.30)break;}return clamp(res,0.0,1.0);}
+vec4 edgeFlyawayFuzz(float minHair,vec3 pHair,float minCloud,vec3 pCloud){
+vec3 fCol=vec3(0.0);float fAlpha=0.0;
+vec3 pHq=toPuppet(pHair),pCq=toPuppet(pCloud)-cloudPos();
+if(minHair<0.032){
+  float band=1.0-minHair/0.032,ang=atan(pHq.y-0.11,pHq.x+0.24);
+  vec3 hSeed=pHq-vec3(0.0,0.025*sin(u_phase*2.0),0.0);
+  float s1=smoothstep(0.80,0.97,sin(ang*105.0+sin(minHair*220.0)*2.2+fbm3(hSeed*26.0)*7.0));
+  float s2=smoothstep(0.85,0.985,sin(ang*62.0-cos(minHair*180.0)*2.4+fbm3(hSeed*18.0+4.0)*8.0));
+  fAlpha=clamp((s1*0.48+s2*0.68)*pow(band,1.55),0.0,0.82);
+  fCol=mix(vec3(0.06,0.18,0.50),vec3(0.40,0.68,0.96),s2*0.65);
+}
+if(minCloud<0.036){
+  float band=1.0-minCloud/0.036,ang=atan(pCq.y,pCq.x);
+  float s1=smoothstep(0.74,0.96,sin(ang*145.0+sin(minCloud*280.0)*2.2+fbm3(pCq*35.0)*7.0));
+  float s2=smoothstep(0.82,0.98,sin(ang*90.0-sin(minCloud*210.0)*2.6));
+  float a=clamp((s1*0.50+s2*0.65)*pow(band,1.5),0.0,0.85);
+  if(a>fAlpha){fCol=vec3(1.0,0.99,0.96);fAlpha=a;}
+}
+return vec4(fCol,fAlpha);
+}
+void main(){
+vec2 uv=(gl_FragCoord.xy-0.5*u_res)/u_res.y;
+if(uv.x>0.38){fragColor=vec4(0.0);return;}
+vec3 ro=vec3(-0.05,-0.01,2.35),rd=normalize(vec3(uv,-2.18-0.045*sin(u_phase)));
+float t=1.3,m=-1.0,minHair=1e5,minCloud=1e5;vec3 pHair=vec3(0),pCloud=vec3(0);
+for(int i=0;i<56;i++){
+  vec3 cp=ro+rd*t,fz=mapFuzzTargets(cp);
+  if(fz.x<minHair){minHair=fz.x;pHair=cp;}
+  if(fz.y<minCloud){minCloud=fz.y;pCloud=cp;}
+  vec2 h=mapScene(cp);if(h.x<0.0012){m=h.y;break;}
+  t+=h.x*0.92;if(t>3.15)break;
+}
+if(m<0.0){fragColor=edgeFlyawayFuzz(minHair,pHair,minCloud,pCloud);return;}
+vec3 pos=ro+rd*t,nor=calcNormal(pos),q=toPuppet(pos),cC=cloudPos();
+vec3 tq=(m==6.0)?(q-cC):(q.z>0.16&&q.x>-0.04)?(q-vec3(0.014*cos(u_phase),u_arm*0.92,0.0)):(m==2.0)?(q-vec3(0.0,0.028*sin(u_phase*2.0),0.0)):q;
+if(m<7.5){
+  float freq=(m==6.0)?64.0:(m==2.0)?52.0:(m==4.0)?90.0:56.0;
+  float amp=(m==1.0)?0.13:(m==6.0)?0.32:(m==4.0)?0.15:0.28;
+  vec3 g=vec3(fbm3(tq*freq+vec3(0.14,0,0))-fbm3(tq*freq-vec3(0.14,0,0)),
+              fbm3(tq*freq+vec3(0,0.14,0))-fbm3(tq*freq-vec3(0,0.14,0)),
+              fbm3(tq*freq+vec3(0,0,0.14))-fbm3(tq*freq-vec3(0,0,0.14)));
+  if(m==5.0)g.x+=0.48*cos(tq.x*175.0+tq.y*42.0);
+  nor=normalize(nor+g*amp);
+}
+float ao=calcAO(pos,nor);
+vec3 lig=normalize(vec3(-0.56,0.58,0.59)),skyDir=normalize(vec3(0.76,0.32,0.56));
+float sh=calcSoftShadow(pos+nor*0.004,lig),fuzz=0.75,specPow=16.0,specStr=0.04;
+vec3 col=vec3(0.8);
+if(m==1.0){
+  vec3 hp=toHead(q);col=vec3(0.95,0.75,0.60);
+  float blush=exp(-length(hp-vec3(-0.072,-0.036,0.118))*18.0)+exp(-length(hp-vec3(0.076,-0.034,0.108))*18.0);
+  float noseTip=exp(-length(hp-vec3(0.015,0.00,0.172))*28.0);
+  col=mix(col,vec3(0.86,0.36,0.25),clamp(blush*0.62+noseTip*0.78,0.0,0.85));
+  col=mix(col,vec3(0.58,0.28,0.18),smoothstep(0.77,0.84,noise3(hp*145.0))*clamp(blush*0.85,0.0,0.48));
+  col=mix(col,vec3(0.24,0.07,0.05),clamp(exp(-length(hp-vec3(0.016,-0.068,0.148))*55.0)*1.4,0.0,0.94));
+  if(q.x>-0.03){
+    col=mix(vec3(0.98,0.79,0.63),vec3(0.94,0.56,0.40),clamp((q.x-0.11)*2.4,0.0,0.42));
+    sh=mix(0.76,1.0,sh);ao=mix(0.55,1.0,ao);
+  }
+  fuzz=0.56;
+}else if(m==2.0){
+  col=mix(vec3(0.025,0.085,0.28),vec3(0.11,0.28,0.66),fbm3(tq*38.0));
+  col=mix(col,vec3(0.28,0.52,0.90),smoothstep(0.72,0.88,noise3(tq*105.0))*0.28);fuzz=0.88;
+}else if(m==3.0){
+  col=mix(vec3(0.46,0.08,0.02),vec3(0.78,0.19,0.05),fbm3(tq*44.0));
+  float fl=noise3(tq*155.0);if(fl>0.80)col=mix(col,vec3(0.95,0.55,0.28),0.30);if(fl<0.22)col*=0.72;fuzz=0.88;
+}else if(m==4.0){col=vec3(0.95,0.91,0.83);fuzz=0.45;}
+else if(m==5.0){
+  col=vec3(0.91,0.62,0.11);
+  if(q.z>0.16){
+    vec3 slS=vec3(-0.015,-0.028+u_arm*0.58,0.222);
+    float rib=0.5+0.5*sin(atan(q.y-slS.y,q.z-slS.z)*22.0);
+    float knit=0.5+0.5*sin(dot(q-slS,normalize(vec3(0.08,0.029+u_arm*0.32,0.024)))*260.0);
+    col*=0.80+0.26*rib*(0.75+0.25*knit);
+  }else if(q.y<0.05&&sin(q.y*155.0)>0.45){
+    col=vec3(0.95,0.91,0.81);
+  }
+  fuzz=0.82;
+}else if(m==6.0){col=mix(vec3(0.80,0.76,0.71),vec3(0.95,0.93,0.89),fbm3(tq*34.0));fuzz=0.85;}
+else if(m==7.0){col=mix(vec3(0.73,0.66,0.56),vec3(0.89,0.84,0.75),(0.5+0.5*sin(q.x*230.0)*sin(q.y*230.0))*0.55+0.2);fuzz=0.52;}
+else if(m==8.0){col=vec3(0.97,0.95,0.91);fuzz=0.08;specStr=0.25;specPow=42.0;}
+else if(m==9.0){col=mix(vec3(0.06,0.03,0.02),vec3(0.34,0.18,0.09),clamp(-nor.y*0.5+0.5,0.0,1.0));fuzz=0.0;specStr=1.45;specPow=105.0;}
+else if(m==10.0){
+  if(pos.x<-0.18){col=vec3(0.13,0.10,0.08);vec3 bp=q-vec3(-0.27,-0.30,0.185);if(length(bp.xy-vec2(-0.005,0.003))<0.0035||length(bp.xy-vec2(0.005,-0.003))<0.0035)col=vec3(0.92,0.88,0.80);}
+  else col=mix(vec3(0.40,0.27,0.17),vec3(0.58,0.42,0.28),fbm3(pos*28.0));
+  fuzz=0.2;specStr=0.14;
+}else if(m==11.0){
+  float fres=pow(1.0-max(dot(nor,-rd),0.0),2.4);
+  vec3 envC=mix(vec3(0.45,0.72,0.90),vec3(0.99,0.97,0.92),clamp(nor.y*0.5+0.5,0.0,1.0));
+  fragColor=vec4(envC*(0.72+0.45*fres)+vec3(1.0)*pow(max(dot(reflect(-lig,nor),-rd),0.0),95.0)*1.9,0.88);return;
+}
+float ndl=dot(nor,lig),wrapDiff=clamp((ndl+0.30)/1.30,0.0,1.0),shadowMix=mix(0.24,1.0,sh);
+float sss=smoothstep(-0.32,0.22,ndl)*(1.0-smoothstep(0.12,0.72,ndl))*fuzz;
+vec3 sssCol=(m==6.0)?vec3(0.98,0.88,0.72):(m==2.0)?vec3(0.16,0.45,0.94):vec3(0.96,0.38,0.12);
+vec3 lin=vec3(1.05,0.96,0.85)*wrapDiff*shadowMix*1.04+vec3(0.48,0.68,0.90)*clamp(0.5+0.5*dot(nor,skyDir),0.0,1.0)*ao*0.34+vec3(0.82,0.64,0.46)*clamp(0.5-0.5*nor.y,0.0,1.0)*ao*0.24;
+lin*=mix(0.22,1.0,ao);
+vec3 outCol=col*lin+sssCol*sss*0.24*(0.35+0.65*sh)+mix(col,vec3(1.0,0.97,0.88),0.62)*pow(1.0-max(dot(nor,-rd),0.0),2.8)*fuzz*(0.30+0.42*clamp(ndl+0.4,0.0,1.0))*ao;
+outCol+=vec3(1.0,0.99,0.95)*pow(max(dot(nor,normalize(lig-rd)),0.0),specPow)*specStr*(0.3+0.7*sh);
+if(m==9.0)outCol+=vec3(0.85,0.94,1.0)*pow(max(dot(nor,normalize(skyDir-rd)),0.0),120.0)*0.9;
+outCol=pow(clamp(outCol/(outCol+vec3(0.88))*1.74,0.0,1.0),vec3(0.95));
+fragColor=vec4(outCol,1.0);
+}`;
+  const blurBake = (key, sw, sh, fn) => sprite(key, sw, sh, out => {
+    const raw = document.createElement('canvas'); raw.width = Math.ceil(sw * RES); raw.height = Math.ceil(sh * RES);
+    const g = raw.getContext('2d'); g.scale(RES, RES); fn(g);
+    out.filter = `blur(${1.05 * RES}px)`; out.drawImage(raw, 0, 0, sw, sh); out.filter = 'none';
+  });
+  CELLS[0] = (k, w, h, u) => {
+    // 1. 静态灰泥墙与窗外晴空底色
+    const wallSky = blurBake('ss01_wall_sky', CW + 4, CH + 4, g => {
+      g.translate(2, 2);
+      const wg = g.createLinearGradient(0, 0, CW, CH);
+      wg.addColorStop(0, '#F7EFE2'); wg.addColorStop(0.5, '#EADACA'); wg.addColorStop(1, '#D3BDA3');
+      g.fillStyle = wg; g.fillRect(0, 0, CW, CH);
+      const sunBeam = g.createLinearGradient(0, 0, 280, 208);
+      sunBeam.addColorStop(0, 'rgba(255,246,225,0.55)'); sunBeam.addColorStop(1, 'rgba(210,178,140,0)');
+      g.fillStyle = sunBeam; g.fillRect(0, 0, 345, CH);
+      g.fillStyle = 'rgba(138,104,72,0.19)'; poly(g, [[0, 0], [135, 0], [62, 208], [0, 208]]); g.fill();
+      for (let i = 0; i < 2400; i++) {
+        g.fillStyle = i % 3 === 0 ? 'rgba(118,88,58,0.18)' : 'rgba(255,252,246,0.48)';
+        g.fillRect(rnd(i, 11) * CW, rnd(i, 12) * CH, 0.9 + rnd(i, 13) * 2.0, 0.8 + rnd(i, 14) * 1.6);
+      }
+      const sg = g.createLinearGradient(340, 0, 340, 148);
+      sg.addColorStop(0, '#4E8FCE'); sg.addColorStop(1, '#A4CFF0');
+      g.fillStyle = sg; g.fillRect(300, 0, 239, 148);
+    });
+    k.drawImage(wallSky, -2, -2, CW + 4, CH + 4);
+
+    // 2. 动态环境层：窗外积云匀速横越 + 左墙暖阳树影光斑呼吸摇曳
+    const phBg = (u / CYC) * TAU;
+    const sunSpots = blurBake('ss01_sun_spots', 180, CH, g => {
+      for (let i = 0; i < 26; i++) softGlow(g, 16 + rnd(i, 1) * 140, rnd(i, 2) * 204, 14 + rnd(i, 4) * 24, [255, 248, 232], 0.56);
+    });
+    k.save();
+    k.globalAlpha = 0.82 + 0.18 * Math.sin(phBg * 2);
+    k.drawImage(sunSpots, -12 + Math.sin(phBg) * 14, Math.cos(phBg * 2) * 6, 180, CH);
+    k.restore();
+
+    const cloudSpr = blurBake('ss01_win_clouds', 260, 148, g => {
+      for (const [cx, cy, sc] of [[68, 30, 0.78], [164, 82, 1.06], [230, 38, 0.68]]) {
+        for (let i = 0; i < 22; i++) {
+          const ox = (rnd(i + cx, 1) - 0.5) * 64 * sc, oy = (rnd(i + cy, 2) - 0.4) * 26 * sc, r = (10 + rnd(i, 3) * 14) * sc;
+          softGlow(g, cx + ox, cy + oy, r, oy > 2 ? [210, 208, 218] : [255, 253, 249], oy > 2 ? 0.66 : 0.88);
+        }
+      }
+    });
+    k.save();
+    k.beginPath(); k.rect(298, 0, 241, 147); k.clip();
+    const cloudShift = ((u / CYC) * 260) % 260;
+    k.drawImage(cloudSpr, 298 - cloudShift, 0, 260, 148);
+    k.drawImage(cloudSpr, 298 + 260 - cloudShift, 0, 260, 148);
+    k.restore();
+
+    // 3. 剥漆青蓝旧木窗框、半透玻璃反光、陶盆与左上藤蔓基底
+    const winFrame = blurBake('ss01_win_frame', CW + 4, CH + 4, g => {
+      g.translate(2, 2);
+      const weatheredWood = (pts, cWood, cPaint, vert = true) => {
+        g.save(); poly(g, pts); g.fillStyle = cWood; g.fill(); g.clip();
+        let x0 = 999, y0 = 999, x1 = 0, y1 = 0;
+        for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+        g.fillStyle = cPaint;
+        for (let i = 0; i < 90; i++) {
+          const rx = x0 + rnd(i + x0, 1) * (x1 - x0), ry = y0 + rnd(i + y0, 2) * (y1 - y0);
+          const ww = vert ? (1.6 + rnd(i, 3) * 4.5) : (8 + rnd(i, 3) * 22);
+          const hh = vert ? (8 + rnd(i, 4) * 26) : (1.6 + rnd(i, 4) * 4.5);
+          g.globalAlpha = 0.45 + rnd(i, 5) * 0.5;
+          g.fillRect(rx - ww * 0.5, ry - hh * 0.5, ww, hh);
+        }
+        g.strokeStyle = 'rgba(38,24,14,0.35)'; g.lineWidth = 0.7; g.stroke(); g.restore();
+      };
+      g.fillStyle = 'rgba(72,50,32,0.32)'; g.fillRect(340, 146, 199, 14);
+      weatheredWood([[340, 136], [539, 130], [539, 147], [340, 152]], '#4A3828', '#255666', false);
+      weatheredWood([[342, 0], [360, 0], [360, 142], [342, 142]], '#523E2C', '#336D7E', true);
+      const glGrad = g.createLinearGradient(296, 0, 388, 125);
+      glGrad.addColorStop(0, 'rgba(235,244,250,0.46)'); glGrad.addColorStop(0.5, 'rgba(155,195,218,0.24)'); glGrad.addColorStop(1, 'rgba(225,240,248,0.42)');
+      g.fillStyle = glGrad; poly(g, [[298, 0], [388, 0], [388, 126], [298, 106]]); g.fill();
+      weatheredWood([[295, 0], [309, 0], [309, 110], [295, 106]], '#68513C', '#5697A8', true);
+      weatheredWood([[375, 0], [391, 0], [391, 130], [375, 126]], '#54402E', '#3A788A', true);
+      weatheredWood([[296, 96], [390, 118], [390, 130], [296, 108]], '#5C4634', '#4B8B9E', false);
+      weatheredWood([[296, 36], [390, 51], [390, 60], [296, 45]], '#644E3A', '#5696A8', false);
+      weatheredWood([[336, 0], [345, 0], [345, 118], [336, 116]], '#5E4936', '#4C8D9F', true);
+      weatheredWood([[480, 0], [500, 0], [500, 136], [480, 136]], '#483728', '#2E687A', true);
+      g.fillStyle = 'rgba(165,204,228,0.34)'; g.fillRect(500, 0, 39, 132);
+      weatheredWood([[498, 56], [539, 52], [539, 62], [498, 66]], '#584434', '#458496', false);
+      weatheredWood([[498, 120], [539, 116], [539, 132], [498, 136]], '#4C3B2C', '#346E80', false);
+      g.fillStyle = '#5E4124'; g.fillRect(388, 86, 6, 18); g.fillRect(476, 32, 8, 22);
+      g.strokeStyle = '#483018'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(478, 42); g.lineTo(468, 46); g.stroke();
+      g.fillStyle = '#9E5636'; poly(g, [[420, 118], [470, 118], [463, 136], [427, 136]]); g.fill();
+      g.fillStyle = '#B86A46'; g.fillRect(418, 115, 54, 4.5);
+      g.strokeStyle = '#5C4028'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(22, 0); g.quadraticCurveTo(38, 28, 18, 64); g.stroke();
+      for (let i = 0; i < 20; i++) {
+        const lx = 8 + rnd(i, 31) * 86, ly = 4 + rnd(i, 32) * 58, r = 6 + rnd(i, 33) * 5;
+        if (lx > 60 && ly > 36) continue;
+        gouache(g, lx, ly, r * 0.92, r * 0.78, rnd(i, 34) * 3, i % 3 === 0 ? '#688C44' : i % 2 ? '#446E32' : '#2E5222', i + 80, 0.22);
+      }
+    });
+    k.drawImage(winFrame, -2, -2, CW + 4, CH + 4);
+
+    // 4. 动态近景植物：穿堂风吹拂窗台绒球黄花与常春藤 + 左侧编织花篮钟摆摇晃
+    const basketSpr = blurBake('ss01_basket_spr', 66, 108, g => {
+      g.translate(10, 4);
+      g.strokeStyle = '#9C7850'; g.lineWidth = 1.8;
+      g.beginPath(); g.moveTo(20, 0); g.lineTo(6, 56); g.moveTo(23, 0); g.lineTo(44, 56); g.moveTo(21, 0); g.lineTo(25, 56); g.stroke();
+      for (let i = 0; i < 14; i++) {
+        const fx = 8 + rnd(i, 41) * 46, fy = 30 + rnd(i, 42) * 24;
+        g.fillStyle = '#345C2C'; g.beginPath(); g.arc(fx, fy + 4, 4.5, 0, TAU); g.fill();
+        g.fillStyle = i % 2 ? '#EC7822' : '#C85214'; g.beginPath(); g.arc(fx, fy, 4.2, 0, TAU); g.fill();
+      }
+      g.fillStyle = '#8A623C'; poly(g, [[2, 54], [50, 54], [43, 92], [9, 92]]); g.fill();
+      for (let y = 57; y < 90; y += 3.6) {
+        for (let x = 6; x < 44; x += 6.5) {
+          g.fillStyle = ((x + y) % 2 > 1) ? '#A67C52' : '#5E3E22';
+          g.fillRect(x + (y % 7) * 0.3, y, 5.2, 2.4);
+        }
+      }
+    });
+    k.save();
+    k.translate(21, 62); k.rotate(Math.sin(phBg + 0.35) * 0.11);
+    k.drawImage(basketSpr, -31, -4, 66, 108);
+    k.restore();
+
+    const flSprA = blurBake('ss01_fl_a', 16, 16, g => { g.fillStyle = '#D49218'; g.beginPath(); g.arc(8, 8, 4.8, 0, TAU); g.fill(); });
+    const flSprB = blurBake('ss01_fl_b', 16, 16, g => { g.fillStyle = '#F2B828'; g.beginPath(); g.arc(8, 8, 4.8, 0, TAU); g.fill(); });
+    const leafSprA = blurBake('ss01_lf_a', 18, 16, g => { gouache(g, 9, 8, 5.2, 4.2, 0.3, '#3B6A3A', 51, 0.2); });
+    const leafSprB = blurBake('ss01_lf_b', 18, 16, g => { gouache(g, 9, 8, 5.2, 4.2, -0.2, '#58884A', 52, 0.2); });
+    const flWind = Math.sin(phBg * 2) * 4.6 + Math.sin(phBg) * 2.2;
+    k.strokeStyle = 'rgba(54,94,52,0.82)'; k.lineWidth = 1.6;
+    for (let i = 0; i < 16; i++) {
+      const sw = (flWind + Math.sin(phBg * 2 - i * 0.5) * 2.4) * (0.65 + rnd(i, 24) * 0.55);
+      const fx = 412 + rnd(i, 21) * 62 - sw, fy = 86 + rnd(i, 22) * 28 + Math.abs(sw) * 0.18;
+      k.beginPath(); k.moveTo(445, 116); k.quadraticCurveTo((445 + fx) * 0.5 + sw * 0.25, (116 + fy) * 0.5, fx, fy); k.stroke();
+      const sc = 0.85 + rnd(i, 23) * 0.35;
+      k.drawImage(i % 3 === 0 ? flSprA : flSprB, fx - 8 * sc, fy - 8 * sc, 16 * sc, 16 * sc);
+    }
+    const ivySw = Math.sin(phBg * 2 - 0.8) * 7.5;
+    k.strokeStyle = 'rgba(62,94,52,0.78)'; k.lineWidth = 1.3;
+    k.beginPath(); k.moveTo(428, 122); k.bezierCurveTo(408 - ivySw * 0.4, 148, 414 - ivySw * 0.8, 178, 392 - ivySw, 206); k.stroke();
+    for (let i = 0; i < 11; i++) {
+      const q = i / 10, wv = Math.sin(phBg * 2 - q * 2.2) * 7.5 * q;
+      const lx = 428 - q * 34 + Math.sin(i * 1.9) * 7 - wv, ly = 124 + q * 80;
+      k.save(); k.translate(lx, ly); k.rotate(i * 0.5 + wv * 0.04);
+      k.drawImage(i % 2 ? leafSprA : leafSprB, -9, -8, 18, 16); k.restore();
+    }
+
+    // 5. 满帧 60fps/120fps 连续时间丝滑渲染（取消抽帧阶梯，2x 原生 Retina WebGL2 + 预烘焙软投影零 filter 阻塞）
+    const ph = phBg;
+    const lift = Math.sin(ph) * 0.038;
+    const sway = Math.sin(ph - 0.4) * 0.082;
+    const arm = Math.sin(ph + 0.15) * 0.088;
+    const headPitch = 0.12 - arm * 1.15;
+    const bPulse = Math.max(Math.exp(-Math.pow((u - 2.15) * 14, 2)), Math.exp(-Math.pow((u - 5.15) * 14, 2)));
+    const blink = 1 - 0.86 * bPulse;
+    const glOut = glRun('ss01_felt3d', FELT_FRAG, (gl, prg) => {
+      gl.uniform1f(gl.getUniformLocation(prg, 'u_phase'), ph);
+      gl.uniform1f(gl.getUniformLocation(prg, 'u_lift'), lift);
+      gl.uniform1f(gl.getUniformLocation(prg, 'u_sway'), sway);
+      gl.uniform1f(gl.getUniformLocation(prg, 'u_arm'), arm);
+      gl.uniform1f(gl.getUniformLocation(prg, 'u_headPitch'), headPitch);
+      gl.uniform1f(gl.getUniformLocation(prg, 'u_blink'), blink);
+    }, null, 2);
+
+    const wallShd = sprite('ss01_wall_shd', 280, 200, g => {
+      softGlow(g, 118, 72, 68, [96, 66, 40], 0.24);
+      softGlow(g, 108, 146, 82, [88, 58, 34], 0.26);
+      softGlow(g, 208, 96, 52, [96, 68, 42], 0.18);
+    });
+    k.drawImage(wallShd, 38 - sway * 42, 16 - lift * 45, 280, 200);
+    if (glOut) k.drawImage(glOut, 0, 0, CW, CH);
+    else {
+      const fg = k.createLinearGradient(0, 0, CW, CH);
+      fg.addColorStop(0, '#E8DFCF'); fg.addColorStop(0.55, '#D7C8B2'); fg.addColorStop(1, '#9EB7C8');
+      k.fillStyle = fg; k.fillRect(0, 0, CW, CH);
+      gouache(k, 165, 148 + lift * 20, 48, 56, sway, '#C04424', 11, 0.08);
+      gouache(k, 162, 74 + lift * 20, 30, 30, sway, '#1D468C', 13, 0.12);
+      gouache(k, 272, 102 - arm * 40, 48, 28, 0, '#F6F3EC', 17, 0.14);
+    }
+
+    const fov = 2.18 + 0.045 * Math.sin(ph);
+    const cs = Math.cos(sway), sn = Math.sin(sway);
+    const proj = (qx, qy, qz) => {
+      const dx = qx + 0.22, dy = qy + 0.46;
+      const wx = -0.22 + cs * dx - sn * dy, wy = -0.46 + sn * dx + cs * dy + lift;
+      const s = (fov / (2.35 - qz)) * CH;
+      return [CW * 0.5 + (wx + 0.05) * s, CH * 0.5 - (wy + 0.01) * s];
+    };
+    const cy = 0.040 + arm * 0.95;
+    k.lineWidth = 0.65;
+    for (let di = 0; di < 4; di++) {
+      const dp = ((ph / TAU) + di * 0.25) % 1;
+      const al = Math.min(1, dp / 0.14) * Math.min(1, (1 - dp) / 0.15) * 0.72;
+      if (al < 0.05) continue;
+      const dx = 0.052 + di * 0.064 - dp * 0.036, dy = cy - 0.082 - dp * dp * 0.56, dz = 0.176 + 0.01 * Math.sin(di * 2.1);
+      const [x0, y0] = proj(0.052 + di * 0.064, cy - 0.055, dz);
+      const [x1, y1] = proj(dx, dy + 0.022, dz);
+      k.strokeStyle = `rgba(248,245,238,${al.toFixed(3)})`;
+      k.beginPath(); k.moveTo(x0, y0); k.lineTo(x1, y1); k.stroke();
+    }
+  };
+}

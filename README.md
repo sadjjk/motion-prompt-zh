@@ -77,4 +77,5 @@ AI 会打开效果库让你挑选，选好后点"发送给 AI"，它会读取真
 - `sakuga` 包的效果改写自 [sakuga-vfx](https://github.com/finktheartist/sakuga-vfx)，作者 Justin Finkelman，MIT License；把原作的冲击星、云团、碎片、月牙、网点拟声字等特效和各控件的弹簧参数移植到 Canvas 2D，拟声字改用系统字体的中文，未使用原作的拟声字图片与逐帧画稿。使用这部分代码时保留其版权行。
 - `uxmotion` 包中署名 holo-card-3d contributors 的效果改写自 [holo-card-3d](https://github.com/deepslit/holo-card-3d)，作者 deepslit，MIT License；把原作的摆动轨迹、光线、全息底纹与流麻亮片移植到 Canvas 2D 逐像素绘制，角色立绘与 PNG 边框换成程序绘制的徽章和边框，未复制原作的 WebGL 代码与图片。使用这部分代码时保留其版权行。
 - `camera`、`photo`、`motion2`、`scenes`、`mgstyles` 包中署名阿梦freedom 的效果，术语与定义参考 [镜语](https://idea.ameng.dev/)（[jingyu-skill](https://github.com/hemengke1997/jingyu-skill)，作者阿梦freedom，MIT License）；动画为本仓库实现，未使用原站的演示代码、图片与文字。使用这部分代码时保留其版权行。
+- `storystyles` 包的效果（4-107–4-116）为本仓库原创，MIT License © 2026 sadjjk；画风思路参考 [画风志 Frame Atlas](https://github.com/lhlGitHub/frame-atlas)（[在线图鉴](https://lhlgithub.github.io/frame-atlas/)，作者 Hailey / `@HaileyAILabs`）。原作未声明开源许可，因此画面构图、离屏着色器、Canvas 2D 绘制代码与三语文案均按画风特征独立编写，未使用原站的代码、样片与提示词。使用这部分代码时保留其版权行。
 - 每款的版权行写在它的代码首行（`e/<编号>.txt`），Skill 的 `get` 会一并取回。
