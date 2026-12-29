@@ -27,7 +27,7 @@
       galleryH: '效果库', secFilterLabel: '按分类筛选', catFilterLabel: '按小类筛选', all: '全部', allInGroup: '本大类全部', allIn: '本分类全部',
       searchLabel: '搜索效果', searchPh: '中文、英文、编号或标签',
       pause: '暂停', play: '播放', pauseLabel: '暂停全部动画', playLabel: '播放全部动画', count: '{n} 个效果', countOf: '{n} / {total} 个效果',
-      empty: '没有找到结果，请尝试其他词语或编号。', openLabel: '打开 #{id} {name} 的详情', loadFailed: '加载失败',
+      empty: '没有找到结果，请尝试其他词语或编号。', openLabel: '打开 #{id} {name} 的详情', loadFailed: '加载失败', retry: '点击重试', loadFailedRetry: '加载失败，点击重试',
       howH: '使用方法', s1h: '让 AI 打开效果库', s1p: '向已安装 motion-prompt Skill 的 AI 说“从 motion-prompt 动效库里挑几个合适的动画”，即可在浏览器中打开本页。',
       s2h: '边预览，边选择', s2p: '点击所需效果上的“选择”，支持多选。所选内容会出现在屏幕下方，也可添加“用于开场标题”等简短备注。',
       s3h: '发送给 AI，再提出需求', s3p: '点击“发送给 AI”，然后回到对话中说“按这些效果修改视频开场”。该按钮在 AI 通过 Skill 打开效果库时显示。',
@@ -75,7 +75,7 @@
       pause: '一時停止', play: '再生', pauseLabel: 'すべての見本を一時停止', playLabel: 'すべての見本を再生',
       count: '{n}個', countOf: '{n}個（全{total}個）',
       empty: '見つかりませんでした。別の言葉や番号で探してみてください。',
-      openLabel: '#{id} {name}の詳細を開く', loadFailed: '読み込めませんでした',
+      openLabel: '#{id} {name}の詳細を開く', loadFailed: '読み込めませんでした', retry: '再試行', loadFailedRetry: '読み込み失敗・再試行',
       howH: '使い方',
       s1h: 'ライブラリを出してもらう', s1p: 'motion-prompt スキルを入れたAIに「motion-prompt のライブラリから合いそうなアニメーションをいくつか選んで」と頼みます。このギャラリーがブラウザで開きます。',
       s2h: '見ながら選ぶ', s2p: '使いたい見本の「選ぶ」を押します。いくつでも選べます。選んだ物は画面の下に並び、「冒頭のタイトルに」のような一言のメモも書けます。',
@@ -135,7 +135,7 @@
       pause: 'Pause', play: 'Play', pauseLabel: 'Pause all samples', playLabel: 'Play all samples',
       count: '{n} names', countOf: '{n} of {total} names',
       empty: 'Nothing found. Try another word or a number.',
-      openLabel: 'Open #{id} {name}', loadFailed: 'Could not load',
+      openLabel: 'Open #{id} {name}', loadFailed: 'Could not load', retry: 'Retry', loadFailedRetry: 'Failed to load — Retry',
       howH: 'How to use',
       s1h: 'Ask your AI to open the library', s1p: 'Say "pick a few fitting animations from the motion-prompt library" to an AI that has the motion-prompt skill. This gallery opens in your browser.',
       s2h: 'Pick while you look', s2p: 'Press "Pick" on the samples you want, as many as you like. They line up at the bottom of the screen, with room for a short note such as "for the opening title".',
@@ -227,24 +227,29 @@
     return parts.join(' · ');
   }
   // added：该效果加入本库的日期（YYYY-MM-DD，build 由 meta.json 写入）
-  CAT.elements.forEach(function (e, i) { elBy[e.id] = e; e._i = i; order.push(e.id); e._added = e.added || ''; });
-  // 最新添加：日期倒序 → 同一天按编号升序（catalog 的元素已按编号排序）
-  var newestOrder = order.slice().sort(function (a, b) {
-    var x = elBy[a], y = elBy[b];
-    if (x._added !== y._added) return x._added < y._added ? 1 : -1;
-    return x._i - y._i;
-  });
-  // 季节限定（packs/seasons.json → catalog.seasons）：按访问者本地日期，每年 from–to（MM-DD，含首尾，from 晚于 to 即跨年）内置顶；
-  // 时段外整区不显示。置顶的效果只出现在置顶区，下面的排序里跳过，避免同一张卡出现两次
-  var today = (function (d) { return ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); })(new Date());
-  var SEASONS = (CAT.seasons || []).filter(function (s) {
-    return s.from <= s.to ? today >= s.from && today <= s.to : today >= s.from || today <= s.to;
-  });
-  var PINNED = {};
-  SEASONS.forEach(function (s) {
-    s._els = s.ids.filter(function (id) { return elBy[id] && !PINNED[id]; }).map(function (id) { PINNED[id] = true; return elBy[id]; });
-  });
+  var newestOrder = [], SEASONS = [], PINNED = {};
   var unpinned = function (el) { return !PINNED[el.id]; };
+  function indexCatalog() {
+    elBy = {}; order = [];
+    CAT.elements.forEach(function (e, i) { elBy[e.id] = e; e._i = i; order.push(e.id); e._added = e.added || ''; });
+    // 最新添加：日期倒序 → 同一天按编号升序（catalog 的元素已按编号排序）
+    newestOrder = order.slice().sort(function (a, b) {
+      var x = elBy[a], y = elBy[b];
+      if (x._added !== y._added) return x._added < y._added ? 1 : -1;
+      return x._i - y._i;
+    });
+    // 季节限定（packs/seasons.json → catalog.seasons）：按访问者本地日期，每年 from–to（MM-DD，含首尾，from 晚于 to 即跨年）内置顶；
+    // 时段外整区不显示。置顶的效果只出现在置顶区，下面的排序里跳过，避免同一张卡出现两次
+    var today = (function (d) { return ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); })(new Date());
+    SEASONS = (CAT.seasons || []).filter(function (s) {
+      return s.from <= s.to ? today >= s.from && today <= s.to : today >= s.from || today <= s.to;
+    });
+    PINNED = {};
+    SEASONS.forEach(function (s) {
+      s._els = s.ids.filter(function (id) { return elBy[id] && !PINNED[id]; }).map(function (id) { PINNED[id] = true; return elBy[id]; });
+    });
+  }
+  indexCatalog();
 
   function t(key, vars) {
     var s = I18N[state.lang][key];
@@ -272,31 +277,139 @@
     return n;
   }
 
-  // ------------------------------------------------------------------ packs (the drawing code)
-  var ready = {}; // pack -> 'ok' | 'failed'
-  var realPack = MP.pack;
+  // ------------------------------------------------------------------ packs (chunked on-demand drawing code)
+  var chunkByEl = {}; // "pack:no" -> { key, pack, src, nos }
+  var chunkState = {}; // key -> 'loading' | 'ok' | 'failed'
+  var chunkTries = {}; // key -> retries used (0..2)
+  var chunkTimers = {}; // key -> retry delay timer
+  var CHUNK_TIMEOUT_MS = 12000;
+  var CHUNK_BACKOFF_MS = [1000, 3000];
+  function indexChunks() {
+    chunkByEl = {};
+    var map = CAT.chunks || {};
+    (CAT.packs || []).forEach(function (p) {
+      packBy[p.pack] = p;
+      // 预置空槽位：保持 MotionPrompt.packs 键集合与目录一致（供外部检测），同时避免首屏空闲全量下载其余 pack
+      if (!MP.packs[p.pack]) MP.packs[p.pack] = { id: p.pack, cells: [], ready: false };
+      var list = map[p.pack] || [];
+      if (list.length) {
+        list.forEach(function (c) {
+          var ch = { key: c.f, pack: p.pack, src: 'assets/pack-chunks/' + c.f + '?v=' + CAT.version, nos: c.nos || [] };
+          ch.nos.forEach(function (no) { chunkByEl[p.pack + ':' + no] = ch; });
+        });
+      }
+    });
+  }
+  indexChunks();
+  function chunkOf(el) {
+    var ch = chunkByEl[el.pack + ':' + el.no];
+    if (ch) return ch;
+    return { key: 'pack:' + el.pack, pack: el.pack, src: 'packs/' + el.pack + '/pack.js?v=' + CAT.version, nos: null };
+  }
+  function cellReady(el) {
+    var reg = MP.packs[el.pack];
+    return !!(reg && typeof reg.cells[+el.no - 1] === 'function');
+  }
+  var realPack = MP.pack, realChunk = MP.chunk;
   MP.pack = function (id, factory) { // a pack that throws while setting up must not take the page down
-    try { return realPack.call(MP, id, factory); } catch (e) { ready[id] = 'failed'; return null; }
+    try { return realPack.call(MP, id, factory); } catch (e) { return null; }
   };
-  function loadPack(p) {
+  if (realChunk) {
+    MP.chunk = function (id, factory) {
+      try { return realChunk.call(MP, id, factory); } catch (e) { return null; }
+    };
+  }
+  function syncChunkTiles(ch) {
+    var st = chunkState[ch.key];
+    tiles.forEach(function (tl) {
+      if (chunkOf(tl.el).key !== ch.key) return;
+      if (st === 'failed') {
+        tl.a.classList.remove('is-loading');
+        breakTile(tl);
+      } else if (st === 'loading') {
+        tl.broken = false;
+        tl.a.classList.remove('is-broken');
+        if (!tl.paintedOnce) tl.a.classList.add('is-loading');
+      } else if (st === 'ok') {
+        tl.broken = false;
+        tl.a.classList.remove('is-broken');
+        tl.dirty = true;
+      }
+    });
+    if (detail.el && chunkOf(detail.el).key === ch.key) {
+      syncDetailStage();
+      if (st === 'ok') detail.dirty = true;
+    }
+  }
+  function loadChunk(ch, attempt) {
+    if (chunkState[ch.key] === 'ok') return;
+    if (chunkTimers[ch.key]) { clearTimeout(chunkTimers[ch.key]); chunkTimers[ch.key] = 0; }
+    chunkState[ch.key] = 'loading';
+    syncChunkTiles(ch);
     var s = document.createElement('script');
-    s.src = 'packs/' + p.pack + '/pack.js';
+    var done = false;
+    var timer = setTimeout(function () { onFail(); }, CHUNK_TIMEOUT_MS);
+    function finish() {
+      if (done) return false;
+      done = true;
+      clearTimeout(timer);
+      return true;
+    }
+    function onFail() {
+      if (!finish()) return;
+      if (s.parentNode) s.parentNode.removeChild(s);
+      var used = chunkTries[ch.key] || 0;
+      if (used < CHUNK_BACKOFF_MS.length) {
+        chunkTries[ch.key] = used + 1;
+        chunkTimers[ch.key] = setTimeout(function () {
+          chunkTimers[ch.key] = 0;
+          loadChunk(ch, used + 1);
+        }, CHUNK_BACKOFF_MS[used]);
+        return;
+      }
+      chunkState[ch.key] = 'failed';
+      syncChunkTiles(ch);
+    }
+    s.src = attempt ? (ch.src + '&r=' + attempt) : ch.src;
     s.onload = function () {
-      var reg = MP.packs[p.pack];
-      if (!reg || ready[p.pack] === 'failed') return fail();
-      var base = new URL('packs/' + p.pack + '/', document.baseURI);
+      if (!finish()) return;
+      var reg = MP.packs[ch.pack];
+      var ok = !!reg && (!ch.nos || ch.nos.every(function (no) { return typeof reg.cells[+no - 1] === 'function'; }));
+      if (!ok) {
+        if (s.parentNode) s.parentNode.removeChild(s);
+        chunkState[ch.key] = 'failed';
+        syncChunkTiles(ch);
+        return;
+      }
+      var base = new URL('packs/' + ch.pack + '/', document.baseURI);
       var fonts = (reg.fonts && reg.fonts.length) ? MP.loadFonts(reg, base) : Promise.resolve();
       // Draw right away with fallback fonts; redraw once the pack's own fonts arrive.
-      ready[p.pack] = 'ok'; markDirty(p.pack);
-      fonts.catch(function () {}).then(function () { markDirty(p.pack); });
+      chunkState[ch.key] = 'ok';
+      syncChunkTiles(ch);
+      markDirty(ch.pack);
+      fonts.catch(function () {}).then(function () { markDirty(ch.pack); });
     };
-    s.onerror = fail;
-    function fail() { ready[p.pack] = 'failed'; tiles.forEach(function (tl) { if (tl.el.pack === p.pack) breakTile(tl); }); }
+    s.onerror = onFail;
     document.head.appendChild(s);
   }
-  // 首页先读精简目录 catalog-lite.js（无 summary / tags / aliases 等，tools/build.mjs LATER_FIELDS）画网格；
-  // 空闲时、开始搜索或打开详情时再读完整 catalog.js，把缺的字段补进同一批元素对象
-  var fullReady = !CAT.lite, fullP = null;
+  function wantElement(el) {
+    if (!el || cellReady(el)) return;
+    var ch = chunkOf(el);
+    var st = chunkState[ch.key];
+    if (st === 'loading' || st === 'ok' || st === 'failed') return;
+    chunkTries[ch.key] = 0;
+    loadChunk(ch, 0);
+  }
+  function retryChunk(ch) {
+    if (!ch) return;
+    if (chunkTimers[ch.key]) { clearTimeout(chunkTimers[ch.key]); chunkTimers[ch.key] = 0; }
+    chunkTries[ch.key] = 0;
+    chunkState[ch.key] = 'loading';
+    loadChunk(ch, Date.now());
+  }
+  // 首页先读极简目录 catalog-lite.js（首屏 24 款）画首屏；
+  // 空闲、筛选、排序、搜索或打开详情时读完整 catalog.js，把全部 646 款与缺省字段补齐
+  var fullReady = !CAT.lite && !CAT.partial, fullP = null;
   function wantFull() {
     if (fullReady) return Promise.resolve();
     if (!fullP) fullP = new Promise(function (resolve, reject) {
@@ -305,13 +418,33 @@
       s.onload = function () {
         var full = window.MP_CATALOG; window.MP_CATALOG = CAT;
         if (!full || !full.elements) { fullP = null; return reject(new Error('catalog')); }
-        full.elements.forEach(function (f) {
-          var el = elBy[f.id]; if (!el) return;
-          for (var k in f) if (!(k in el)) el[k] = f[k];
-          el._hay = null;
+        var wasPartial = !!CAT.partial;
+        if (full.packs) CAT.packs = full.packs;
+        if (full.chunks) CAT.chunks = full.chunks;
+        indexChunks();
+        var merged = full.elements.map(function (f) {
+          var el = elBy[f.id];
+          if (el) {
+            for (var k in f) if (!(k in el)) el[k] = f[k];
+            el._hay = null;
+            return el;
+          }
+          return f;
         });
+        CAT.elements = merged;
+        CAT.lite = false;
+        CAT.partial = false;
+        indexCatalog();
+        state.picks = cleanIds(state.picks);
         fullReady = true; resolve();
-        if (state.q) applyFilter();
+        if (wasPartial) {
+          buildGrid();
+          renderTray();
+          var hid = hashId();
+          if (hid && !state.open && elBy[hid]) openDetail(hid);
+        } else if (state.q) {
+          applyFilter();
+        }
         var de = detail.el; // 详情已打开：只补简介与标签，不重置动画
         if (de && dlg.open) {
           $('#d-summary').textContent = de.summary ? de.summary[state.lang] : '';
@@ -324,20 +457,27 @@
     });
     return fullP;
   }
-  // 按需加载：卡片快进入视口或打开详情时才下载它的 pack。18 个 pack 共约 2.9 MB，首屏通常只用到 1–3 个
-  var loading = {}; // pack -> true（已发起，成功与否看 ready）
-  function want(pack) {
-    if (loading[pack] || !packBy[pack]) return;
-    loading[pack] = true;
-    loadPack(packBy[pack]);
-  }
 
   // ------------------------------------------------------------------ drawing
-  var tiles = [];        // { el, a, canvas, ctx, visible, dirty, offset, broken }
-  var detail = { canvas: $('#d-canvas'), ctx: null, scale: 1, dirty: false, el: null, broken: false, u: 0 };
+  var tiles = [];        // { el, a, box, pick, canvas, ctx, visible, dirty, offset, broken, paintedOnce, lastMs, nextDraw }
+  var dStage = $('.d-stage');
+  var dRetryBtn = h('button', { type: 'button', class: 'd-retry' });
+  dRetryBtn.addEventListener('click', function () { if (detail.el) retryChunk(chunkOf(detail.el)); });
+  if (dStage) dStage.appendChild(dRetryBtn);
+  var detail = { canvas: $('#d-canvas'), ctx: null, scale: 1, dirty: false, el: null, broken: false, u: 0, paintedOnce: false };
   var STILL = 0.4; // paused views show this fraction of the loop, where most moves have something on screen
   var clock = 0, lastNow = 0;
 
+  function syncDetailStage() {
+    if (!dStage || !detail.el) return;
+    var ch = chunkOf(detail.el);
+    var st = chunkState[ch.key];
+    var readyNow = cellReady(detail.el);
+    var failed = detail.broken || st === 'failed';
+    dStage.classList.toggle('is-broken', failed);
+    dStage.classList.toggle('is-loading', !failed && (!readyNow || !detail.paintedOnce));
+    dRetryBtn.textContent = t('loadFailedRetry');
+  }
   function paint(ctx, el, u, scale) {
     var reg = MP.packs[el.pack];
     var cell = reg && reg.cells[+el.no - 1];
@@ -356,37 +496,64 @@
     return u < 0 ? u + el.cycle : u;
   }
   function breakTile(tl) {
-    if (tl.broken) return;
     tl.broken = true;
+    tl.a.classList.remove('is-loading');
     tl.a.classList.add('is-broken');
+    if (tl.retryBtn) tl.retryBtn.textContent = t('loadFailedRetry');
   }
   function markDirty(pack) {
     tiles.forEach(function (tl) { if (!pack || tl.el.pack === pack) tl.dirty = true; });
     detail.dirty = true;
   }
+  var HEAVY_MS = 25;
   function frame(now) {
     requestAnimationFrame(frame);
     var dt = lastNow ? Math.min((now - lastNow) / 1000, 0.1) : 0;
     lastNow = now;
     if (state.playing) clock += dt;
-    if (state.open) { // the gallery is covered: draw only the detail view
+    if (state.open) { // the gallery is covered: draw only the detail view (no grid heavy-frame throttling)
       var el = detail.el;
-      if (el && !detail.broken && ready[el.pack] === 'ok' && (state.playing || detail.dirty)) {
+      if (el && !detail.broken && cellReady(el) && (state.playing || detail.dirty)) {
         detail.dirty = false;
         if (state.playing) detail.u = (detail.u + dt) % el.cycle;
-        if (!paint(detail.ctx, el, detail.u, detail.scale)) detail.broken = true;
+        if (!paint(detail.ctx, el, detail.u, detail.scale)) {
+          detail.broken = true;
+          syncDetailStage();
+        } else if (!detail.paintedOnce) {
+          detail.paintedOnce = true;
+          syncDetailStage();
+        }
       }
       return;
     }
-    // 每帧画卡片最多用 TILE_BUDGET 毫秒：超出的卡片保留上一帧，下一帧从它接着轮流画，滚动和交互保持流畅
-    var t0 = performance.now(), n = tiles.length, drawn = 0;
-    for (var k = 0; k < n; k++) {
-      var i = (nextTile + k) % n, tl = tiles[i];
-      if (!tl.visible || tl.broken || ready[tl.el.pack] !== 'ok') continue;
-      if (!state.playing && !tl.dirty) continue;
-      if (drawn && performance.now() - t0 > TILE_BUDGET) { nextTile = i; return; }
-      tl.dirty = false; drawn++;
-      if (!paint(tl.ctx, tl.el, timeFor(tl.el, tl.offset), 1)) breakTile(tl);
+    // 每帧画卡片最多用 TILE_BUDGET 毫秒；未绘出首帧的可见卡优先画，单帧耗时 > HEAVY_MS 的重帧卡自动降频且每帧最多画 1 张，防止阻塞网格滚动与点击
+    var t0 = performance.now(), n = tiles.length, drawn = 0, heavyDrawn = 0;
+    for (var pass = 0; pass < 2; pass++) {
+      for (var k = 0; k < n; k++) {
+        var i = (nextTile + k) % n, tl = tiles[i];
+        if (!tl.visible || tl.broken || !cellReady(tl.el)) continue;
+        if (pass === 0 ? tl.paintedOnce : !tl.paintedOnce) continue;
+        if (!state.playing && !tl.dirty) continue;
+        if (tl.lastMs > HEAVY_MS && tl.paintedOnce) {
+          if (heavyDrawn >= 1 || now < tl.nextDraw) continue;
+        }
+        if (drawn && performance.now() - t0 > TILE_BUDGET) { nextTile = i; return; }
+        tl.dirty = false; drawn++;
+        var p0 = performance.now();
+        var ok = paint(tl.ctx, tl.el, timeFor(tl.el, tl.offset), 1);
+        var cost = performance.now() - p0;
+        tl.lastMs = cost;
+        if (cost > HEAVY_MS) {
+          heavyDrawn++;
+          tl.nextDraw = now + Math.min(Math.max(cost * 4, 180), 600);
+        }
+        if (!ok) {
+          breakTile(tl);
+        } else if (!tl.paintedOnce) {
+          tl.paintedOnce = true;
+          tl.a.classList.remove('is-loading');
+        }
+      }
     }
   }
   var TILE_BUDGET = 10, nextTile = 0;
@@ -395,9 +562,9 @@
       var tl = en.target._tile;
       if (!tl) return;
       tl.visible = en.isIntersecting;
-      if (tl.visible) { tl.dirty = true; want(tl.el.pack); }
+      if (tl.visible) { tl.dirty = true; wantElement(tl.el); }
     });
-  }, { rootMargin: '120px 0px' }) : null;
+  }, { rootMargin: '200px 0px' }) : null;
 
   // ------------------------------------------------------------------ gallery
   var grid = $('#grid');
@@ -476,8 +643,14 @@
   function buildTile(el) {
         var nm = names(el);
         var canvas = h('canvas', { width: el.width, height: el.height, 'aria-hidden': 'true' });
+        var retryBtn = h('button', { type: 'button', class: 'tile-retry', text: t('loadFailedRetry') });
+        retryBtn.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          retryChunk(chunkOf(el));
+        });
         var a = h('a', { class: 'tile', href: '#' + el.id, 'data-id': el.id, 'aria-label': t('openLabel', { id: el.id, name: nm.main }) }, [
-          h('span', { class: 'tile-stage', style: 'aspect-ratio:' + el.width + '/' + el.height }, [canvas]),
+          h('span', { class: 'tile-stage', style: 'aspect-ratio:' + el.width + '/' + el.height }, [canvas, retryBtn]),
           h('span', { class: 'tile-cap' }, [
             h('span', { class: 'tile-id', text: el.id }),
             h('span', { class: 'tile-name', text: nm.main }),
@@ -489,7 +662,8 @@
           pickBox(), h('span', { class: 'tile-pick-t' }),
         ]);
         var box = h('div', { class: 'tile-box' }, [a, pb]);
-        var tl = { el: el, a: a, box: box, pick: pb, canvas: canvas, ctx: canvas.getContext('2d'), visible: !io, dirty: true, broken: false,
+        var tl = { el: el, a: a, box: box, pick: pb, retryBtn: retryBtn, canvas: canvas, ctx: canvas.getContext('2d'), visible: !io, dirty: true, broken: false,
+          paintedOnce: false, lastMs: 0, nextDraw: 0,
           offset: reduceMotion.matches ? STILL : (el._i * 0.6180339887) % 1 };
         a._tile = tl;
         pb.addEventListener('click', function () { togglePick(el.id); });
@@ -498,7 +672,9 @@
           if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button) return;
           state.internalNav += 1; // the hash change that follows adds one history entry
         });
-        if (ready[el.pack] === 'failed') breakTile(tl);
+        var st = chunkState[chunkOf(el).key];
+        if (st === 'failed') breakTile(tl);
+        else if (st === 'loading' && !cellReady(el)) a.classList.add('is-loading');
         tiles.push(tl);
         if (io) io.observe(a);
         return box;
@@ -548,7 +724,8 @@
       $('.group-n', gs).textContent = t('count', { n: n });
     });
     $('#empty').hidden = shown.length > 0;
-    $('#count').textContent = shown.length === CAT.count ? t('count', { n: CAT.count }) : t('countOf', { n: shown.length, total: CAT.count });
+    var isAll = state.group === 'all' && state.sec === 'all' && state.cat === 'all' && !state.q;
+    $('#count').textContent = (isAll || shown.length === CAT.count) ? t('count', { n: CAT.count }) : t('countOf', { n: shown.length, total: CAT.count });
   }
 
   function chip(label, pressed, small, onClick) {
@@ -574,7 +751,9 @@
   }
   function setSort(v) {
     if (state.sort === v) return;
-    state.sort = v; buildSort(); buildGrid();
+    state.sort = v; buildSort();
+    if (CAT.partial) wantFull().catch(function () {});
+    buildGrid();
     var q = new URLSearchParams(location.search);
     if (v === 'id') q.set('sort', 'id'); else q.delete('sort'); // 默认（最新添加）不写参数
     var rest = q.toString();
@@ -608,6 +787,7 @@
     var focusables = function () { return $$('.gseg-b, .chip'); };
     var focusIndex = focusables().indexOf(document.activeElement);
     state.group = group; state.sec = sec; state.cat = cat;
+    if (CAT.partial) wantFull().catch(function () {});
     buildChips();
     applyFilter();
     writeFilter();
@@ -703,10 +883,11 @@
   function fillDetail(el) {
     var p = packBy[el.pack], nm = names(el), lang = state.lang;
     var x = CAT_OF[el.category];
-    detail.el = el; detail.broken = false;
+    detail.el = el; detail.broken = false; detail.paintedOnce = false;
     detail.u = state.playing ? 0 : STILL * el.cycle; // start from the top of the move
     detail.ctx = detail.canvas.getContext('2d');
     detail.canvas.style.aspectRatio = el.width + '/' + el.height;
+    syncDetailStage();
     $('#d-id').textContent = '#' + el.id;
     // 大类 · 分类 · 小类 · 添加于 <日期>
     $('#d-where').textContent = (x ? [x.g.title[lang], x.s.title[lang], x.c[lang]].join(' · ') : el.category) + (el._added ? ' · ' + t('addedOn', { d: el._added.replace(/-/g, '/') }) : '');
@@ -762,8 +943,11 @@
   var lastFocus = null;
   function openDetail(id) {
     var el = elBy[id];
-    if (!el) return closeDetail(true);
-    want(el.pack); // 直接打开 #id 或在详情里翻页时，这款的 pack 可能还没加载
+    if (!el) {
+      if (CAT.partial) { wantFull().catch(function () {}); return; }
+      return closeDetail(true);
+    }
+    wantElement(el); // 直接打开 #id 或在详情里翻页时，这款所属分片可能还没加载
     var first = !dlg.open;
     state.open = id;
     fillDetail(el);
@@ -849,7 +1033,7 @@
     var out = [];
     (list || []).forEach(function (x) {
       var id = normId(x);
-      if (id && elBy[id] && out.indexOf(id) < 0) out.push(id);
+      if (id && (CAT.partial || elBy[id]) && out.indexOf(id) < 0) out.push(id);
     });
     return out;
   }
@@ -1087,17 +1271,20 @@
   buildChips();
   buildGrid();
   renderTray();
-  if (!io) CAT.packs.forEach(function (p) { want(p.pack); }); // 没有 IntersectionObserver：卡片全算可见，只能全部加载
-  else { // 首屏的 pack 立即发起，不等 IntersectionObserver 第一次回调；范围同它的 rootMargin
-    var vh = window.innerHeight + 120;
+  if (CAT.partial && (state.group !== 'all' || state.sec !== 'all' || state.cat !== 'all' || state.sort !== 'newest' || state.q || state.picks.some(function (id) { return !elBy[id]; }) || (hashId() && !elBy[hashId()]))) {
+    wantFull().catch(function () {});
+  }
+  if (!io) CAT.elements.forEach(function (el) { wantElement(el); }); // 没有 IntersectionObserver：卡片全算可见，只能全部加载
+  else { // 首屏的分片立即发起，不等 IntersectionObserver 第一次回调；范围同它的 rootMargin
+    var vh = window.innerHeight + 200;
     tiles.forEach(function (tl) {
       var r = tl.a.getBoundingClientRect();
-      if (r.width && r.bottom > -120 && r.top < vh) { tl.visible = true; want(tl.el.pack); }
+      if (r.width && r.bottom > -200 && r.top < vh) { tl.visible = true; wantElement(tl.el); }
     });
-    // 首屏画完、页面空闲后再补齐其余 pack，快速滚动和搜索时不必等下载
+    // 首屏画完、页面空闲后仅补齐完整目录（约 47 KB，用于搜索/筛选/翻页），不再后台全量预拉其余 18 个 pack 抢占带宽
     addEventListener('load', function () {
       var idle = window.requestIdleCallback || function (f) { setTimeout(f, 1500); };
-      idle(function () { wantFull().catch(function () {}); CAT.packs.forEach(function (p) { want(p.pack); }); }, { timeout: 4000 });
+      idle(function () { wantFull().catch(function () {}); }, { timeout: 2500 });
     });
   }
   requestAnimationFrame(frame);

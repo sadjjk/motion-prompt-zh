@@ -231,7 +231,7 @@
 <p class="sr" id="live" role="status" aria-live="polite"></p>
 
 <script src="assets/runtime.js"></script>
-<script src="assets/catalog-lite.js"></script>
+<script>document.write('<script src="assets/' + (/[?&](?:group|sec|cat|sort|pick|q)=/.test(location.search) || location.hash.length > 1 ? 'catalog.js' : 'catalog-lite.js') + '"><\/script>');</script>
 <script src="assets/site.js"></script>
 </body>
 </html>
