@@ -323,7 +323,7 @@ fragColor=vec4(col,1.0);
         const sg = gg.createRadialGradient(190, 120, 16, 250, 110, 340);
         sg.addColorStop(0, '#FDE08B'); sg.addColorStop(0.45, '#FAC06E'); sg.addColorStop(0.80, '#F4824E'); sg.addColorStop(1, '#E2443C');
         gg.fillStyle = sg; gg.fillRect(0, 0, CW, CH);
-      }, 3);
+      }, 2);
 
       const birchBack = makeBirchSprite('ss02_birch_b_v7', 84, 214, 52, 10, 18, 22, '#342240', '#8A4E5A', '#E6C6BC', 15);
       const birchFront = makeBirchSprite('ss02_birch_f_v7', 108, 216, 66, 4, 32, 36, '#281F3D', '#7C5D74', '#E0C6C6', 41);

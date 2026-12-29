@@ -645,7 +645,7 @@ fragColor=vec4(clamp(col,0.0,1.0),1.0);
         const sg = gg.createLinearGradient(0, 0, 0, CH);
         sg.addColorStop(0, '#050C1D'); sg.addColorStop(0.5, '#103870'); sg.addColorStop(1, '#06152C');
         gg.fillStyle = sg; gg.fillRect(0, 0, CW, CH);
-      }, 3);
+      }, 2);
 
       g.drawImage(getMidFarSprite(), -12 + pxMidFar, 0, CW + 24, CH);
 

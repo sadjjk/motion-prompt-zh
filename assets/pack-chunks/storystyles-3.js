@@ -132,27 +132,28 @@ g.addColorStop(0.45, rgb(cArr, a0 * 0.38));
 g.addColorStop(1, rgb(cArr, 0));
 k.fillStyle = g; k.beginPath(); k.arc(x, y, r, 0, TAU); k.fill();
 }
-let _glCv = null, _gl = null, _glTex = null, _glUnavailable = false;
-const _glProgs = {};
+const _glPool = (typeof globalThis !== 'undefined' && (globalThis.__mpStoryGL || (globalThis.__mpStoryGL = { cv: null, gl: null, tex: null, unavailable: false, progs: {}, stCv: null, stCtx: null })))
+|| { cv: null, gl: null, tex: null, unavailable: false, progs: {}, stCv: null, stCtx: null };
 function glRun(key, fragSrc, setUni, texCanvas = null, scale = RES) {
-if (_glUnavailable) return null;
+if (_glPool.unavailable) return null;
 const W = CW * scale, H = CH * scale;
-if (!_glCv) {
-_glCv = document.createElement('canvas'); _glCv.width = W; _glCv.height = H;
-const ctx = _glCv.getContext && _glCv.getContext('webgl2', { premultipliedAlpha: false });
+if (!_glPool.cv) {
+_glPool.cv = document.createElement('canvas'); _glPool.cv.width = W; _glPool.cv.height = H;
+const ctx = _glPool.cv.getContext && _glPool.cv.getContext('webgl2', { premultipliedAlpha: false });
 if (ctx && typeof ctx.createShader === 'function' && ctx.COMPILE_STATUS !== ctx.LINK_STATUS) {
-_gl = ctx;
-const b = _gl.createBuffer(); _gl.bindBuffer(_gl.ARRAY_BUFFER, b);
-_gl.bufferData(_gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), _gl.STATIC_DRAW);
-_gl.enableVertexAttribArray(0); _gl.vertexAttribPointer(0, 2, _gl.FLOAT, false, 0, 0);
+_glPool.gl = ctx;
+const b = _glPool.gl.createBuffer(); _glPool.gl.bindBuffer(_glPool.gl.ARRAY_BUFFER, b);
+_glPool.gl.bufferData(_glPool.gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), _glPool.gl.STATIC_DRAW);
+_glPool.gl.enableVertexAttribArray(0); _glPool.gl.vertexAttribPointer(0, 2, _glPool.gl.FLOAT, false, 0, 0);
 } else {
-_glUnavailable = true;
+_glPool.unavailable = true;
 return null;
 }
 }
+const _gl = _glPool.gl, _glCv = _glPool.cv;
 if (!_gl) return null;
 if (_glCv.width !== W || _glCv.height !== H) { _glCv.width = W; _glCv.height = H; }
-if (_glProgs[key] === undefined) {
+if (_glPool.progs[key] === undefined) {
 const mk = (tp, s) => {
 const sh = _gl.createShader(tp); _gl.shaderSource(sh, s); _gl.compileShader(sh);
 if (!_gl.getShaderParameter(sh, _gl.COMPILE_STATUS)) { console.error('[storystyles]', key, _gl.getShaderInfoLog(sh)); return null; }
@@ -160,24 +161,24 @@ return sh;
 };
 const vs = mk(_gl.VERTEX_SHADER, '#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0,1);}');
 const fs = mk(_gl.FRAGMENT_SHADER, fragSrc);
-if (!vs || !fs) { _glProgs[key] = null; return null; }
+if (!vs || !fs) { _glPool.progs[key] = null; return null; }
 const p = _gl.createProgram();
 _gl.attachShader(p, vs); _gl.attachShader(p, fs); _gl.linkProgram(p);
-if (!_gl.getProgramParameter(p, _gl.LINK_STATUS)) { console.error('[storystyles]', key, _gl.getProgramInfoLog(p)); _glProgs[key] = null; return null; }
-_glProgs[key] = p;
+if (!_gl.getProgramParameter(p, _gl.LINK_STATUS)) { console.error('[storystyles]', key, _gl.getProgramInfoLog(p)); _glPool.progs[key] = null; return null; }
+_glPool.progs[key] = p;
 }
-const prg = _glProgs[key];
+const prg = _glPool.progs[key];
 if (!prg) return null;
 _gl.useProgram(prg);
 if (texCanvas) {
-if (!_glTex) {
-_glTex = _gl.createTexture(); _gl.bindTexture(_gl.TEXTURE_2D, _glTex);
+if (!_glPool.tex) {
+_glPool.tex = _gl.createTexture(); _gl.bindTexture(_gl.TEXTURE_2D, _glPool.tex);
 _gl.texParameteri(_gl.TEXTURE_2D, _gl.TEXTURE_MIN_FILTER, _gl.LINEAR);
 _gl.texParameteri(_gl.TEXTURE_2D, _gl.TEXTURE_MAG_FILTER, _gl.LINEAR);
 _gl.texParameteri(_gl.TEXTURE_2D, _gl.TEXTURE_WRAP_S, _gl.CLAMP_TO_EDGE);
 _gl.texParameteri(_gl.TEXTURE_2D, _gl.TEXTURE_WRAP_T, _gl.CLAMP_TO_EDGE);
 }
-_gl.activeTexture(_gl.TEXTURE0); _gl.bindTexture(_gl.TEXTURE_2D, _glTex);
+_gl.activeTexture(_gl.TEXTURE0); _gl.bindTexture(_gl.TEXTURE_2D, _glPool.tex);
 _gl.texImage2D(_gl.TEXTURE_2D, 0, _gl.RGBA, _gl.RGBA, _gl.UNSIGNED_BYTE, texCanvas);
 _gl.uniform1i(_gl.getUniformLocation(prg, 'u_tex'), 0);
 }
@@ -187,24 +188,28 @@ _gl.viewport(0, 0, W, H); _gl.clearColor(0, 0, 0, 0); _gl.clear(_gl.COLOR_BUFFER
 _gl.drawArrays(_gl.TRIANGLES, 0, 3);
 return _glCv;
 }
+function glScale(k, maxS) {
+const cw = k && k.canvas && k.canvas.width;
+return cw ? Math.max(1, Math.min(maxS, Math.round(cw / CW))) : maxS;
+}
 function glLayer(k, key, fragSrc, setUni, fallback2d, scale = 2) {
-const out = glRun(key, fragSrc, setUni, null, scale);
+const out = glRun(key, fragSrc, setUni, null, glScale(k, scale));
 if (out) k.drawImage(out, 0, 0, CW, CH);
 else if (fallback2d) fallback2d(k);
 }
-let _stCv = null, _stCtx = null;
 function glCompose(k, postKey, postFrag, drawScene2D, setPostUni = null, scale = 2) {
-const W = CW * scale, H = CH * scale;
-if (!_stCv) { _stCv = document.createElement('canvas'); _stCtx = _stCv.getContext('2d'); }
+const s = glScale(k, scale), W = CW * s, H = CH * s;
+if (!_glPool.stCv) { _glPool.stCv = document.createElement('canvas'); _glPool.stCtx = _glPool.stCv.getContext('2d'); }
+const _stCv = _glPool.stCv, _stCtx = _glPool.stCtx;
 if (_stCv.width !== W || _stCv.height !== H) { _stCv.width = W; _stCv.height = H; }
 _stCtx.save();
 _stCtx.clearRect(0, 0, W, H);
 _stCtx.globalAlpha = 1;
 _stCtx.globalCompositeOperation = 'source-over';
-_stCtx.scale(scale, scale);
+_stCtx.scale(s, s);
 drawScene2D(_stCtx);
 _stCtx.restore();
-const out = glRun(postKey, postFrag, setPostUni, _stCv, scale);
+const out = glRun(postKey, postFrag, setPostUni, _stCv, s);
 k.drawImage(out || _stCv, 0, 0, CW, CH);
 }
 const CELLS = [];

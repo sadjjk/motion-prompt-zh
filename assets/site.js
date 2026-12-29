@@ -505,7 +505,7 @@
     tiles.forEach(function (tl) { if (!pack || tl.el.pack === pack) tl.dirty = true; });
     detail.dirty = true;
   }
-  var HEAVY_MS = 25;
+  var HEAVY_MS = 40;
   function frame(now) {
     requestAnimationFrame(frame);
     var dt = lastNow ? Math.min((now - lastNow) / 1000, 0.1) : 0;
@@ -526,7 +526,7 @@
       }
       return;
     }
-    // 每帧画卡片最多用 TILE_BUDGET 毫秒；未绘出首帧的可见卡优先画，单帧耗时 > HEAVY_MS 的重帧卡自动降频且每帧最多画 1 张，防止阻塞网格滚动与点击
+    // 每帧画卡片最多用 TILE_BUDGET 毫秒；未绘出首帧的可见卡优先画；仅对连续 2 次非首帧耗时 > HEAVY_MS 的真重帧卡降频，避免首帧编译着色器被误判锁死
     var t0 = performance.now(), n = tiles.length, drawn = 0, heavyDrawn = 0;
     for (var pass = 0; pass < 2; pass++) {
       for (var k = 0; k < n; k++) {
@@ -534,18 +534,26 @@
         if (!tl.visible || tl.broken || !cellReady(tl.el)) continue;
         if (pass === 0 ? tl.paintedOnce : !tl.paintedOnce) continue;
         if (!state.playing && !tl.dirty) continue;
-        if (tl.lastMs > HEAVY_MS && tl.paintedOnce) {
+        if (tl.heavyHits >= 2 && tl.paintedOnce) {
           if (heavyDrawn >= 1 || now < tl.nextDraw) continue;
         }
         if (drawn && performance.now() - t0 > TILE_BUDGET) { nextTile = i; return; }
         tl.dirty = false; drawn++;
+        var wasPainted = tl.paintedOnce;
         var p0 = performance.now();
         var ok = paint(tl.ctx, tl.el, timeFor(tl.el, tl.offset), 1);
         var cost = performance.now() - p0;
         tl.lastMs = cost;
-        if (cost > HEAVY_MS) {
-          heavyDrawn++;
-          tl.nextDraw = now + Math.min(Math.max(cost * 4, 180), 600);
+        if (wasPainted) {
+          if (cost > HEAVY_MS) {
+            tl.heavyHits = (tl.heavyHits || 0) + 1;
+            if (tl.heavyHits >= 2) {
+              heavyDrawn++;
+              tl.nextDraw = now + Math.min(Math.max(cost * 3, 120), 400);
+            }
+          } else {
+            tl.heavyHits = 0;
+          }
         }
         if (!ok) {
           breakTile(tl);

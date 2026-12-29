@@ -461,7 +461,7 @@ fragColor=vec4(outCol,1.0);
       gl.uniform1f(gl.getUniformLocation(prg, 'u_arm'), arm);
       gl.uniform1f(gl.getUniformLocation(prg, 'u_headPitch'), headPitch);
       gl.uniform1f(gl.getUniformLocation(prg, 'u_blink'), blink);
-    }, null, 2);
+    }, null, glScale(k, 2));
 
     const wallShd = sprite('ss01_wall_shd', 280, 200, g => {
       softGlow(g, 118, 72, 68, [96, 66, 40], 0.24);
